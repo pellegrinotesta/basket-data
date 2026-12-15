@@ -2,12 +2,12 @@
 
 App mobile non ufficiale di analisi dedicata ad **Avellino** in **Serie A2** di basket (stagione 2026-27).
 
-- **Home**: record e posizione, prossima partita, la stagione partita per partita (38 gare), leader, four factors, tiro, quarto per quarto, classifica.
-- **Roster**: schede dei giocatori con numero, ruolo, altezza, annata e statistiche; ogni scheda apre andamento, tiro e metriche avanzate.
-- **Partite**: calendario completo con risultati, palazzetti e orari; ogni partita giocata ha parziali, andamento dello scarto e tabellino.
-- **Rotazioni**: quintetto base, quintetti più usati e impatto in campo dei singoli.
-- **Avversari**: scouting della prossima avversaria (o di qualsiasi squadra): confronto statistico, precedenti, forma, giocatori chiave e accoppiamenti con radar a percentili.
-- **Schemi**: lavagna tattica su mezzo campo FIBA. Si disegnano i giochi fase per fase (tagli, palleggi, blocchi, passaggi) e si riguardano animati.
+- **Home**: record e posizione, prossima partita con il report pre-partita, la stagione partita per partita, leader, four factors, tiro, quarto per quarto, classifica.
+- **Roster**: schede dei giocatori con numero, ruolo, altezza, annata, statistiche, andamento e metriche avanzate.
+- **Partite**: calendario completo. Ogni partita giocata ha parziali, andamento, tabellino e un report post-partita: parziali decisivi con il quintetto in campo, possessi dopo i timeout, finale punto a punto; lo staff aggiunge note e link al video.
+- **Rotazioni**: quintetto base, quintetti più usati, impatto in campo, rendimento dopo i timeout e nei finali punto a punto (ultimi 5 minuti con scarto entro 5).
+- **Avversari**: confronto con qualsiasi squadra, giocatori chiave, accoppiamenti e **report pre-partita** stampabile, con punti di forza, debolezze e note automatiche sui giocatori.
+- **Staff** (riservata, con login): lavagna degli **schemi** e degli **esercizi** con link video; **allenamenti** con esercizi, presenze e fatica percepita; **giocatori** con disponibilità, presenze e carico di lavoro; **panchina live** con cronometro, minuti in campo, riposo, falli personali e di squadra, timeout.
 
 L'app è una pagina statica: `docs/index.html` più i file JSON in `docs/data/`. Non servono build, framework o server.
 
@@ -27,6 +27,9 @@ docs/
   index.html            l'app (HTML, CSS e JavaScript in un solo file)
   manifest.webmanifest  nome, colori e icone per l'installazione
   sw.js                 service worker: cache dell'app e funzionamento offline
+  config.js             indirizzo e chiave pubblica di Supabase per gli schemi
+supabase/
+  schema.sql            tabelle, regole di accesso ed esempi per gli schemi
   icons/                icone dell'app
   data/league.json      squadre e giocatori di tutta la lega
   data/teams/*.json     partite, quintetti e rosa di ogni squadra
@@ -34,6 +37,7 @@ scripts/
   fetch_a2.py           scarica pagine squadra, tabellini e play-by-play
   parse_a2.py           estrae tabellini e play-by-play in un unico JSON
   lineups.py            ricostruisce chi è in campo dal play-by-play
+  moments.py            possessi dopo i timeout, finali punto a punto, parziali
   build_a2.py           calcola statistiche e genera i JSON dell'app
 .github/workflows/
   update-data.yml       ogni notte scarica le partite nuove, aggiorna i dati e ripubblica il sito
@@ -78,10 +82,55 @@ Su GitHub il workflow **Aggiorna dati** fa la stessa cosa **ogni notte** (00:30 
 - **Quintetti, minuti in campo e +/-**: il play-by-play della Lega registra solo chi entra a ogni cambio, non chi esce. `lineups.py` deduce l'uscita, scegliendo il giocatore che non compare più fino al suo rientro. Lo scarto tipico rispetto ai minuti ufficiali è di circa mezzo minuto a partita: sono stime, non dati ufficiali.
 - **Statistiche individuali e di squadra**: sono prese direttamente dai tabellini ufficiali.
 
-## Schemi: dove vengono salvati
+## Area staff condivisa (Supabase)
 
-Nella versione pubblicata su claude.ai gli schemi sono salvati nel database condiviso dell'artifact. Nella versione su GitHub Pages non c'è un database: gli schemi vengono salvati nel `localStorage` del browser, quindi restano su quel dispositivo e non sono condivisi. Per condividerli tra più persone serve un backend, per esempio Spring Boot con PostgreSQL oppure un servizio come Supabase o Firebase.
+Schemi, allenamenti, disponibilità, panchina live e note delle partite si salvano su **Supabase** (database PostgreSQL online, piano gratuito). Possono vederli e modificarli solo le persone il cui indirizzo email è nella tabella `staff`; si entra con un codice ricevuto via email, senza password. Le modifiche compaiono in tempo reale sugli altri dispositivi.
+
+Finché `docs/config.js` è vuoto (o manca), i dati dello staff restano salvati solo nel browser di ogni dispositivo.
+
+Se avevi già eseguito una versione precedente di `supabase/schema.sql`, eseguilo di nuovo per intero: aggiunge la tabella `staff_docs` e la colonna `video` senza toccare i dati esistenti.
+
+### Configurazione (una volta sola, circa 10 minuti)
+
+1. **Crea il progetto.** Su [supabase.com](https://supabase.com) → *New project*. Regione: una europea (per esempio Frankfurt). Annota la password del database in un posto sicuro (all'app non serve).
+2. **Crea tabelle e regole.** *SQL Editor* → *New query* → incolla tutto `supabase/schema.sql`. **Prima di eseguirlo** sostituisci `tua-email@esempio.it` in fondo con la tua email (e aggiungi quelle dello staff). Poi *Run*.
+3. **Indirizzi del sito.** *Authentication* → *URL Configuration*:
+   - *Site URL*: `https://pellegrinotesta.github.io/basket-data/`
+   - *Redirect URLs*: aggiungi lo stesso indirizzo.
+4. **Codice nella mail.** *Authentication* → *Emails* (o *Email Templates*) → *Magic Link*: sostituisci il testo con
+   ```html
+   <h2>Accesso ad Avellino Basket Data</h2>
+   <p>Il tuo codice di accesso: <strong>{{ .Token }}</strong></p>
+   <p>Oppure apri questo link dallo stesso browser: <a href="{{ .ConfirmationURL }}">entra</a></p>
+   ```
+   Fai lo stesso nel modello *Confirm signup* (è quello che ricevono le persone al primo accesso). Il codice serve soprattutto sull'iPhone con l'app installata, che non riceve i link aperti da Safari.
+5. **Collega il sito.** *Project Settings* → *API* (o *Data API*): copia *Project URL* e la chiave **anon / publishable** in `docs/config.js`, poi carica il file su GitHub. Non usare mai la chiave *service_role / secret*: quella aggira tutte le regole.
+
+La chiave anon è pubblica per natura (sta nel sito, chiunque la può leggere): i dati sono protetti dalle regole RLS create da `schema.sql`, che lasciano passare solo lo staff.
+
+### Gestire lo staff
+
+Da *SQL Editor*:
+
+```sql
+insert into public.staff (email, nome) values ('allenatore@esempio.it', 'Nome');  -- aggiunge
+delete from public.staff where email = 'allenatore@esempio.it';                  -- toglie
+```
+
+oppure da *Table Editor* → `staff`. Chi viene tolto non vede più gli schemi dal successivo caricamento della pagina.
+
+### Limiti del piano gratuito da sapere
+
+- Un progetto gratuito **viene messo in pausa dopo una settimana senza nessun accesso**: si riattiva dalla dashboard con un clic, i dati restano. Durante la stagione, con l'app usata, non succede.
+- Le email di accesso del servizio integrato sono poche all'ora (pensate per i test): per uno staff piccolo bastano; se servono di più, in *Authentication → SMTP* si può collegare un servizio di posta.
+- Se due persone modificano **lo stesso** schema nello stesso momento, vale l'ultimo salvataggio.
 
 ## Fonte dei dati
 
 Statistiche, tabellini e play-by-play: [Lega Nazionale Pallacanestro](https://www.legapallacanestro.com). Il sito consente la riproduzione dei contenuti citando la fonte. Il progetto non è affiliato alla Lega né alle società.
+
+## Note sui dati dello staff
+
+- **Disponibilità**: solo stato (disponibile, in dubbio, fuori) e una nota operativa breve. Diagnosi e dettagli medici non vanno scritti nell'app.
+- **Carico**: unità arbitrarie = fatica percepita (RPE 1-10) × minuti per gli allenamenti, minuti giocati × 7 per le partite. Il confronto con la media delle ultime 4 settimane compare dopo 3 settimane di allenamenti registrati.
+- **Panchina live**: il cronometro è quello della panchina, va avviato e fermato insieme a quello ufficiale. Con il database collegato, tutti i dispositivi dello staff vedono lo stesso stato; se due persone modificano nello stesso istante vale l'ultima modifica.
