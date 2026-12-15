@@ -6,6 +6,7 @@ from collections import defaultdict
 GJ, TD, OUT, LMOD = sys.argv[1:5]
 sys.path.insert(0, LMOD)
 from lineups import track, secs
+from moments import analyze, season_summary
 
 G = json.load(open(GJ))
 from urllib.parse import unquote
@@ -106,6 +107,7 @@ for g in sorted(G, key=lambda x: (date_key(x['date']), x['id'])):
     for slug, nm in ((g['home'], g['homeName']), (g['away'], g['awayName'])):
         names.setdefault(slug, nm)
     seq, forced = track(g)
+    mom = analyze(g, seq)
     on = [set(pl['id'] for pl in g['box'][i]['players'] if pl['start']) for i in (0, 1)]
     pm = defaultdict(int)
     last = 0
@@ -198,7 +200,8 @@ for g in sorted(G, key=lambda x: (date_key(x['date']), x['id'])):
         team_games[team].append({'id': g['id'], 'date': date_key(g['date']), 'opp': opp, 'home': i == 0,
                                  'pts': g['hs'] if i == 0 else g['as'], 'oppPts': g['as'] if i == 0 else g['hs'],
                                  'q': q, 'box': tb, 'oppBox': ob, 'players': plist,
-                                 'flow': flow if i == 0 else [[a_, -b_] for a_, b_ in flow]})
+                                 'flow': flow if i == 0 else [[a_, -b_] for a_, b_ in flow],
+                                 'moments': mom[i]})
 
 
 def pct(a, b):
@@ -239,6 +242,7 @@ for team, gl in team_games.items():
         'oppFg2p': pct(O['fg2m'], O['fg2a']), 'oppFg3p': pct(O['fg3m'], O['fg3a']), 'oppTpar': pct(O['fg3a'], ofga),
         'stl': round(T['stl'] / n, 1), 'blk': round(T['blk'] / n, 1),
         'last5': [g['pts'] > g['oppPts'] for g in sorted(gl, key=lambda g: (g['date'], g['id']))[-5:]],
+        **season_summary(gl),
     })
 teams_out.sort(key=lambda t: (-t['w'], -(t['ortg'] - t['drtg'])))
 
