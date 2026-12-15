@@ -3,7 +3,7 @@
 // - Dati (data/*.json): prima la rete, così si vedono sempre i numeri nuovi; offline l'ultima copia salvata.
 // - Font di Google: dalla cache dopo il primo caricamento.
 // Cambia VERSION quando modifichi index.html, per far aggiornare il guscio subito.
-const VERSION = 'v4';
+const VERSION = 'v6';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data';
 const FONTS = 'fonts';
@@ -64,7 +64,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/data/') && url.pathname.endsWith('.json')) {
+  if ((url.pathname.includes('/data/') && url.pathname.endsWith('.json')) || url.pathname.endsWith('/config.js')) {
     event.respondWith(networkFirst(req));
     return;
   }
