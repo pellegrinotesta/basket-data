@@ -1,0 +1,61 @@
+name: Aggiorna dati
+
+on:
+  schedule:
+    - cron: "30 0 * * *"   # ogni notte alle 00:30 UTC (01:30 in Italia d'inverno, 02:30 d'estate)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Recupera le pagine già scaricate
+        uses: actions/cache@v4
+        with:
+          path: raw
+          key: raw-${{ github.run_id }}
+          restore-keys: raw-
+
+      - name: Scarica le partite nuove
+        run: python3 scripts/fetch_a2.py raw
+
+      - name: Elabora i dati
+        run: |
+          python3 scripts/parse_a2.py raw/games raw/teams raw/games.json
+          python3 scripts/build_a2.py raw/games.json raw/teams docs/data scripts
+
+      - name: Committa se qualcosa è cambiato
+        id: commit
+        run: |
+          if git diff --quiet -- docs/data; then
+            echo "Nessun dato nuovo"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          git commit -m "Aggiorna dati Serie A2 ($(date -u +%Y-%m-%d))"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # I push fatti dal workflow non fanno ripartire GitHub Pages da soli: lo chiediamo esplicitamente.
+      - name: Ripubblica il sito
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages non ancora configurato"
