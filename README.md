@@ -146,3 +146,8 @@ Statistiche, tabellini e play-by-play: [Lega Nazionale Pallacanestro](https://ww
 - **Disponibilità**: solo stato (disponibile, in dubbio, fuori) e una nota operativa breve. Diagnosi e dettagli medici non vanno scritti nell'app.
 - **Carico**: unità arbitrarie = fatica percepita (RPE 1-10) × minuti per gli allenamenti, minuti giocati × 7 per le partite. Il confronto con la media delle ultime 4 settimane compare dopo 3 settimane di allenamenti registrati.
 - **Panchina live**: il cronometro è quello della panchina, va avviato e fermato insieme a quello ufficiale. Con il database collegato, tutti i dispositivi dello staff vedono lo stesso stato; se due persone modificano nello stesso istante vale l'ultima modifica.
+
+### Video degli avversari
+Nell'area Staff, sezione **Video**: carica uno spezzone dal telefono o dal computer, oppure incolla un link YouTube. Puoi guardarlo a 0,25× o 0,5×, andare avanti e indietro di un fotogramma, segnare ogni azione (tipo e descrizione) e ripeterla in loop. Da un'azione segnata crei uno schema sulla lavagna: il video resta in un riquadro accanto mentre ridisegni i movimenti. Il report pre-partita mostra gli schemi osservati per quell'avversaria.
+
+I file video restano sul dispositivo (IndexedDB) e non vengono caricati online: allo staff arrivano solo titolo, avversaria e azioni segnate. Su un altro dispositivo basta ricaricare lo stesso file. Se usi Supabase, riesegui `supabase/schema.sql` per abilitare la raccolta `clips` e le colonne `opp` e `src` degli schemi.

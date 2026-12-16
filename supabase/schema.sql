@@ -1,4 +1,4 @@
--- Avellino Basket Data: area staff (schemi, allenamenti, disponibilità, panchina, note).
+-- Avellino Basket Data: area staff (schemi, video, allenamenti, disponibilità, panchina, note).
 -- Se avevi già eseguito la versione precedente, esegui di nuovo tutto il file: aggiunge solo ciò che manca.
 -- Da eseguire una volta in Supabase: SQL Editor → New query → incolla tutto → Run.
 -- Si può rieseguire senza danni.
@@ -34,6 +34,8 @@ create table if not exists public.plays (
   updated_by uuid
 );
 alter table public.plays add column if not exists video text not null default '' check (char_length(video) <= 500);
+alter table public.plays add column if not exists opp text not null default '' check (char_length(opp) <= 60);
+alter table public.plays add column if not exists src jsonb;
 alter table public.plays enable row level security;
 
 drop policy if exists "staff legge" on public.plays;
@@ -59,13 +61,15 @@ create trigger plays_touch before insert or update on public.plays
 
 -- 3. Dati dello staff: allenamenti, disponibilità, panchina live, note e video delle partite
 create table if not exists public.staff_docs (
-  coll       text not null check (coll in ('sessions', 'avail', 'live', 'notes')),
+  coll       text not null,
   id         text not null check (char_length(id) between 1 and 60),
   data       jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) <= 200000),
   updated_at timestamptz not null default now(),
   updated_by uuid,
   primary key (coll, id)
 );
+alter table public.staff_docs drop constraint if exists staff_docs_coll_check;
+alter table public.staff_docs add constraint staff_docs_coll_check check (coll in ('sessions', 'avail', 'live', 'notes', 'clips'));
 alter table public.staff_docs enable row level security;
 alter table public.staff_docs replica identity full;
 drop policy if exists "staff legge" on public.staff_docs;

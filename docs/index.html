@@ -264,6 +264,20 @@ select.rpe{min-height:36px;padding:4px 6px;font-size:15px}
 .bps{grid-column:2/-1;font-size:12px;color:var(--mut)}
 .bpf{display:flex;gap:6px;align-items:center;padding:6px 10px;border-top:1px solid var(--rule)}
 .pfd{display:flex;gap:3px;flex:1}.pfd i{width:9px;height:9px;border-radius:50%;background:var(--soft);border:1px solid var(--rule)}.pfd i.f{background:var(--ink);border-color:var(--ink)}.pfd i.hot{background:#c62828;border-color:#c62828}
+.vadd{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}.vadd label.btn{display:inline-flex;align-items:center}
+.ytf{display:flex;gap:6px;flex:1 1 280px}.ytf input{flex:1;min-width:0}
+.vgrid{display:grid;gap:16px;margin-top:12px}@media(min-width:900px){.vgrid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+.vbox{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;color:#cfe9da;position:relative}
+.vbox video,.vbox iframe,.pipv video,.pipv iframe{width:100%;height:100%;display:block;border:0;background:#000}
+.vmiss{text-align:center;padding:20px;display:grid;gap:12px;justify-items:center}.vmiss label.btn{display:inline-flex}
+.vctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}.vctl #vPlay{min-width:56px}.vt{font:800 22px/1 Archivo,system-ui,sans-serif;font-stretch:70%;font-variant-numeric:tabular-nums;min-width:4.2em}.vsep{flex:0 0 6px}
+.vmark{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin-top:10px}@media(max-width:560px){.vmark{grid-template-columns:minmax(0,1fr) auto}.vmark select{grid-column:1/-1}}
+.vm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}.vm.on{background:var(--leadsoft);border-radius:10px;padding-inline:8px}
+.vmt{border:0;background:var(--deep);color:#fff;font:800 16px/1 Archivo,system-ui,sans-serif;font-stretch:70%;border-radius:8px;padding:8px 9px;cursor:pointer;height:fit-content;font-variant-numeric:tabular-nums}
+.vmb .m{font-size:13px;color:var(--mut)}.vmb a{color:var(--lead);font-weight:600}.vmact{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.vlink{min-height:36px;padding:4px 6px;font-size:14px;max-width:11em}
+.pip{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 24px));z-index:15;background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);overflow:hidden}
+@media(min-width:900px){.pip{bottom:20px}}.pip[hidden]{display:none}
+.piph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;font-size:13px}.piph b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pipv{aspect-ratio:16/9;background:#000}
 .mo{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--rule)}
 .mo:last-child{border-bottom:0}
 .mo .n{font-weight:700}.mo .m{font-size:13px;color:var(--mut)}
@@ -541,6 +555,7 @@ async function openReport(slug){
   `${canPrint?'<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn" id="printRep">Stampa o salva in PDF</button></div>':''}
   <div class="grid2"><div class="panel"><h3>Punti di forza</h3><ul class="tl">${list(tr.pro.map(x=>[x[0],x[1]+' · '+x[2]+'ª in A2']),'pro')}</ul></div><div class="panel"><h3>Dove si può colpire</h3><ul class="tl">${list(tr.con.map(x=>[x[0],x[1]+' · '+x[2]+'ª in A2']),'con')}</ul></div></div>
   <div class="panel" style="margin-top:14px"><h3>Come gioca</h3><ul class="tl"><li><b>${esc(tr.pace)}</b></li><li><b>Tira da 3 il ${P(o.tpar)} delle volte</b><span>media A2 ${P(avg('tpar'))}</span></li><li><b>Quarto migliore: il ${bq+1}° (${sgn(qs[bq])} di media)</b><span>il più debole è il ${wq+1}° (${sgn(qs[wq])})</span></li><li><b>Nei finali punto a punto: ${c.w}-${c.l}</b><span>${c.games?`saldo ${sgn(c.pts-c.opp,0)}${cTop?`, si affida a ${pname(cTop[0])} (${cTop[1].pts||0} punti)`:''}`:'mai arrivata in equilibrio nel finale'}</span></li><li><b>Dopo i timeout: ${F(atoPPP(o),2)} punti a possesso</b><span>media A2 ${F(lgAvg(atoPPP),2)}</span></li></ul></div>
+  ${observedHTML(slug)}
   <section class="s" style="padding-top:20px"><h3>Giocatori da conoscere</h3><div class="rp">${pl.map(p=>{const n=playerNotes(p);return `<div class="rpl" data-p="${esc(p.id)}"><div class="jn">${esc(p.num??'')}</div><div><div class="pn">${esc(p.name)} <span class="sub" style="font-size:13px;font-weight:400">${esc([p.role,p.h&&p.h+' cm'].filter(Boolean).join(' · '))}</span></div><div class="m">${F(pg(p,'pts'))} punti · ${F(reb(p)/p.gp)} rimbalzi · ${F(pg(p,'ast'))} assist · ${F(p.mpg,0)}' · TS ${P(p.ts)}</div>${n.length?`<ul class="pn2">${n.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div></div>`}).join('')}</div></section>
   <div class="grid2" style="margin-top:6px"><div class="panel"><h3>Quintetti più usati</h3>${lus.map(l=>`<div class="lu" style="grid-template-columns:minmax(0,1fr) 3.6em"><div><div class="n">${names5(l.ids)}</div><div class="m">${F(l.min,0)} minuti insieme</div></div><b class="num" style="text-align:right">${sgn(l.net)}</b></div>`).join('')||'<p class="sub">Dati insufficienti.</p>'}<p class="note">Saldo ogni 100 possessi (stima).</p></div>
   <div class="panel"><h3>Forma e precedenti</h3>${last.map(g=>`<div class="lu" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="n">${g.home?'vs':'@'} ${esc(city(g.opp))}</div><div class="m">${esc(fmtD(g.date))}</div></div><span class="res"><i class="${g.pts>g.oppPts?'':'l'}" style="${g.pts>g.oppPts?'background:var(--blu)':''}">${g.pts>g.oppPts?'V':'P'}</i><b>${g.pts}-${g.oppPts}</b></span></div>`).join('')}${meet.map(cc=>{const h=cc.home===AV,us=h?cc.res[0]:cc.res[1],th=h?cc.res[1]:cc.res[0];return `<p class="note">Andata: Avellino ${us>th?'ha vinto':'ha perso'} ${us}-${th} ${h?'in casa':'in trasferta'} il ${esc(fmtD(cc.date))}.</p>`}).join('')}</div></div>
@@ -599,11 +614,11 @@ function defPos(pos){const o={};OFF.forEach((k,i)=>{const [x,y]=pos[k];o[DEFN[i]
 // ---------- archivio staff: database di Claude, Supabase o browser ----------
 const SBC=window.BD_CONFIG||{};let sb=null,sbUser=null,sbUid,authEmail='',authMsg='';
 if(SBC.supabaseUrl&&SBC.supabaseKey&&window.supabase){try{sb=window.supabase.createClient(SBC.supabaseUrl,SBC.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}})}catch(e){sb=null}}
-const SD={sessions:{},avail:{},live:{},notes:{}};const sdUnsubs=[];let backend='',pendingRender=false;
+const SD={sessions:{},avail:{},live:{},notes:{},clips:{}};const sdUnsubs=[];let backend='',pendingRender=false;
 const typing=()=>{const a=document.activeElement;return !!a&&a!==document.body&&$('#main').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'};
-const rerender=()=>{if(tab!=='schemi'||edit)return;if(typing()){pendingRender=true;return}render()};
+const rerender=()=>{if(tab!=='schemi'||edit)return;if(staffSec==='video'&&vidSel){drawMarks();return}if(typing()){pendingRender=true;return}render()};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!typing()){pendingRender=false;rerender()}},50));
-const SB_PLAY=r=>({name:r.name,cat:r.cat,notes:r.notes||'',def:!!r.def,video:r.video||'',frames:r.frames,updated:Date.parse(r.updated_at)||0});
+const SB_PLAY=r=>({name:r.name,cat:r.cat,notes:r.notes||'',def:!!r.def,video:r.video||'',opp:r.opp||'',src:r.src||null,frames:r.frames,updated:Date.parse(r.updated_at)||0});
 function sbAdapter(){return {collection(name){const isP=name==='plays';return {
   onSnapshot(cb,err){let alive=true;
     const load=async()=>{const q=isP?sb.from('plays').select('*'):sb.from('staff_docs').select('id,data,updated_at').eq('coll',name);const {data,error}=await q;if(!alive)return;if(error){err&&err(error);return}
@@ -613,7 +628,7 @@ function sbAdapter(){return {collection(name){const isP=name==='plays';return {
     const vis=()=>{if(document.visibilityState==='visible')load()};document.addEventListener('visibilitychange',vis);
     return ()=>{alive=false;sb.removeChannel(ch);document.removeEventListener('visibilitychange',vis)}},
   doc(id){return {
-    async set(b){const r=isP?await sb.from('plays').upsert({id,name:String(b.name||'Senza nome').slice(0,120),cat:String(b.cat||'').slice(0,60),notes:String(b.notes||'').slice(0,4000),def:!!b.def,video:String(b.video||'').slice(0,500),frames:b.frames}):await sb.from('staff_docs').upsert({coll:name,id,data:b});
+    async set(b){const r=isP?await sb.from('plays').upsert({id,name:String(b.name||'Senza nome').slice(0,120),cat:String(b.cat||'').slice(0,60),notes:String(b.notes||'').slice(0,4000),def:!!b.def,video:String(b.video||'').slice(0,500),opp:String(b.opp||'').slice(0,60),src:b.src||null,frames:b.frames}):await sb.from('staff_docs').upsert({coll:name,id,data:b});
       if(r.error)throw {code:r.error.code==='42501'?'invalid_argument':'error',message:r.error.message}},
     async delete(){const r=isP?await sb.from('plays').delete().eq('id',id):await sb.from('staff_docs').delete().eq('coll',name).eq('id',id);if(r.error)throw r.error}}}}}}}
 const LKEY=n=>n==='plays'?'bd-schemi':'bd-'+n;
@@ -705,9 +720,159 @@ async function doSave(){
 function saveLocal(){return true}
 function setSaveMsg(t){const el=document.getElementById('saveMsg');if(el)el.textContent=t}
 
+// ---------- video degli avversari: analisi assistita ----------
+// I file video restano sul dispositivo (IndexedDB); titolo, avversario e azioni segnate si salvano nell'archivio dello staff.
+const IDB={db:null,
+  open(){return this.db||(this.db=new Promise((res,rej)=>{let r;try{r=indexedDB.open('bd-video',1)}catch(e){rej(e);return}r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async run(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const tx=d.transaction('files',mode);const q=fn(tx.objectStore('files'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)})},
+  put(k,v){return this.run('readwrite',s=>s.put(v,k))},get(k){return this.run('readonly',s=>s.get(k))},del(k){return this.run('readwrite',s=>s.delete(k))}};
+const VTAGS=['Attacco a metà campo','Rimessa da fondo','Rimessa laterale','Transizione','Difesa','Fine quarto'];
+let vidSel=null,vidOpp='',vidTag=VTAGS[0],vidPl=null,vidLoop=null,vidMsg='',vidHasFile={},ytReady=null,pipPl=null,pipFor_=null,pipHidden=false;
+const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:null};
+const ytStart=u=>{const m=String(u||'').match(/[?&#]t=(?:(\d+)h)?(?:(\d+)m)?(\d+)s?/);return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
+const mmssV=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(1).padStart(4,'0')};
+function loadYT(){if(ytReady)return ytReady;ytReady=new Promise((res,rej)=>{if(window.YT&&window.YT.Player){res(window.YT);return}
+  const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res(window.YT)};
+  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>rej(new Error('yt'));document.head.appendChild(s);setTimeout(()=>rej(new Error('timeout')),9000)});ytReady.catch(()=>{ytReady=null});return ytReady}
+
+// Un lettore unico per file e YouTube: tempo, salto, velocità, fotogrammi
+async function makePlayer(box,clip,opts={}){
+  if(clip.src==='yt'){
+    const YT=await loadYT();const host=document.createElement('div');box.appendChild(host);
+    return await new Promise(res=>{const p=new YT.Player(host,{videoId:clip.yt,playerVars:{start:Math.floor(opts.start||clip.start||0),playsinline:1,rel:0,modestbranding:1},
+      events:{onReady:()=>res({kind:'yt',time:()=>p.getCurrentTime()||0,dur:()=>p.getDuration()||0,seek:t=>p.seekTo(Math.max(0,t),true),play:()=>p.playVideo(),pause:()=>p.pauseVideo(),paused:()=>p.getPlayerState()!==1,rate:r=>p.setPlaybackRate(r),destroy:()=>{try{p.destroy()}catch(e){}}})}})});
+  }
+  const blob=await IDB.get(opts.fileKey).catch(()=>null);if(!blob)return null;
+  const v=document.createElement('video');v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(blob);v.className='vidEl';box.appendChild(v);
+  if(opts.start)v.addEventListener('loadedmetadata',()=>{v.currentTime=opts.start},{once:true});
+  return {kind:'file',el:v,time:()=>v.currentTime,dur:()=>v.duration||0,seek:t=>{v.currentTime=Math.max(0,Math.min(t,v.duration||t))},play:()=>v.play().catch(()=>{}),pause:()=>v.pause(),paused:()=>v.paused,rate:r=>{v.playbackRate=r},destroy:()=>{v.pause();URL.revokeObjectURL(v.src);v.remove()}};
+}
+setInterval(()=>{for(const [pl,lp] of [[vidPl,vidLoop],[pipPl,pipPl&&pipPl.loop]]){if(pl&&lp&&!pl.paused()&&pl.time()>lp.b)pl.seek(lp.a)}
+  if(vidPl){const el=document.getElementById('vtime');if(el)el.textContent=mmssV(vidPl.time())}},120);
+function vidDestroy(){if(vidPl){vidPl.destroy();vidPl=null}vidLoop=null}
+
+// ---------- lista e dettaglio ----------
+function clipMarks(c){return (c.marks||[]).slice().sort((a,b)=>a.t-b.t)}
+function vVideo(){
+  if(vidSel&&SD.clips[vidSel])return vClip(vidSel);
+  const all=Object.entries(SD.clips).sort((a,b)=>(b[1].created||'').localeCompare(a[1].created||'')||(b[1].updated||0)-(a[1].updated||0));
+  const opps=[...new Set(all.map(([,c])=>c.opp).filter(Boolean))];
+  const list=all.filter(([,c])=>!vidOpp||c.opp===vidOpp);
+  const nx=nextGame();
+  return `<section class="s" style="padding-top:8px"><div class="pagehd"><div><h2 style="margin:0">Video degli avversari</h2><p class="sub">Carica uno spezzone o un link YouTube, segna le azioni e ricostruisci gli schemi sulla lavagna.</p></div></div>
+  <div class="vadd"><label class="btn" for="vFile">+ Carica un video</label><input type="file" id="vFile" accept="video/*" hidden>
+   <form id="ytForm" class="ytf"><input id="ytUrl" type="url" inputmode="url" placeholder="Incolla un link YouTube" aria-label="Link YouTube"><button class="btn ghost">Aggiungi</button></form></div>
+  ${vidMsg?`<p class="note" role="status">${esc(vidMsg)}</p>`:''}
+  ${opps.length?`<div class="chips"><button class="chip ${!vidOpp?'on':''}" data-vopp="">Tutte (${all.length})</button>${opps.map(o=>`<button class="chip ${vidOpp===o?'on':''}" data-vopp="${esc(o)}">${esc(city(o))}</button>`).join('')}</div>`:''}
+  ${list.length?`<div class="gl">${list.map(([id,c])=>{const n=(c.marks||[]).length,lk=(c.marks||[]).filter(m=>m.play&&PL[m.play]).length;return `<button class="gr" data-clip="${esc(id)}"><div class="gd"><b>${c.src==='yt'?'YT':'▶'}</b><span>${esc(c.opp?abbr(c.opp):'')}</span></div><div class="go"><b>${esc(c.title||'Video')}</b><span>${esc(c.opp?city(c.opp):'Avversario non indicato')}${c.src==='file'?' · '+esc(c.fileName||'file'):''}</span></div><span class="sub" style="margin:0;text-align:right">${n} azioni<br>${lk} con schema</span></button>`}).join('')}</div>`
+   :`<div class="empty"><h3>Nessun video ancora</h3><p class="sub">Parti da uno spezzone ${nx?'di '+esc(city(oppOf(nx)))+', la prossima avversaria':'dell\'avversaria'}: guardalo al rallentatore, segna ogni azione e collegala a uno schema.</p></div>`}
+  <p class="note">I file video restano su questo dispositivo e non vengono caricati online: allo staff arrivano solo titolo, avversario e azioni segnate. Su un altro dispositivo basta ricaricare lo stesso file per rivederlo. I link YouTube invece funzionano ovunque.</p></section>`;
+}
+function vClip(id){
+  const c=SD.clips[id],marks=clipMarks(c);
+  const oppSel=`<select id="vOpp" aria-label="Avversaria"><option value="">Avversaria…</option>${[...L.teams].filter(t=>t.slug!==AV).sort((a,b)=>city(a.slug).localeCompare(city(b.slug))).map(t=>`<option value="${esc(t.slug)}" ${c.opp===t.slug?'selected':''}>${esc(city(t.slug))}</option>`).join('')}</select>`;
+  return `<section class="s" style="padding-top:8px"><div class="edtop"><button class="chip" id="vBack">‹ Video</button><span class="note" id="vstat" style="margin:0"></span></div>
+  <div class="vgrid"><div><div id="vbox" class="vbox"><p class="load" style="padding:40px 0">Carico il video…</p></div>
+   <div class="vctl"><button class="btn" id="vPlay">▶</button><span class="vt" id="vtime">0:00.0</span>
+    <button class="mini-b" data-vstep="-2">−2″</button><button class="mini-b" data-vstep="-0.04" aria-label="Fotogramma indietro">‹ fot.</button><button class="mini-b" data-vstep="0.04" aria-label="Fotogramma avanti">fot. ›</button><button class="mini-b" data-vstep="2">+2″</button>
+    <span class="vsep"></span>${[0.25,0.5,1].map(r=>`<button class="mini-b ${r===1?'on p':''}" data-vrate="${r}">${r===1?'1×':String(r).replace('.',',')+'×'}</button>`).join('')}</div>
+   <div class="vmark"><select id="vTag" aria-label="Tipo di azione">${VTAGS.map(t=>`<option ${t===vidTag?'selected':''}>${esc(t)}</option>`).join('')}</select><input id="vText" maxlength="80" placeholder="Cosa succede, es. Horns, blocco per il 4"><button class="btn" id="vMark">Segna</button></div>
+   <p class="note" style="margin-top:6px">Sul computer: spazio per avviare e fermare, frecce per i fotogrammi, M per segnare.</p></div>
+  <div><div class="panel"><div class="sform"><label class="fl">Titolo<input id="vTitle" value="${esc(c.title||'')}" maxlength="100"></label><label class="fl">Avversaria${oppSel}</label></div></div>
+   <div class="panel" style="margin-top:12px"><h3>Azioni segnate</h3><div id="vmarks">${marksHTML(c)}</div></div>
+   <div style="margin-top:10px"><button class="chip" id="vDel">${c._del?'Conferma eliminazione':'Elimina video e analisi'}</button></div></div></div></section>`;
+}
+function marksHTML(c){
+  const ms=clipMarks(c);if(!ms.length)return '<p class="sub" style="margin:0">Ancora nessuna azione. Ferma il video all\'inizio di un\'azione e premi Segna.</p>';
+  const cnt={};for(const cl of Object.values(SD.clips))for(const m of cl.marks||[])if(m.play)cnt[m.play]=(cnt[m.play]||0)+1;
+  const plays=Object.entries(PL).filter(([,p])=>!c.opp||!p.opp||p.opp===c.opp).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  return ms.map(m=>{const pl=m.play&&PL[m.play];return `<div class="vm ${vidLoop&&vidLoop.mid===m.id?'on':''}"><button class="vmt" data-vseek="${esc(m.id)}">${mmssV(m.t)}</button><div class="vmb"><b>${esc(m.text||m.tag)}</b><div class="m">${esc(m.tag)}${pl?` · schema <a href="#" data-vplay="${esc(m.play)}">${esc(pl.name)}</a> (visto ${cnt[m.play]} ${cnt[m.play]===1?'volta':'volte'})`:''}</div>
+   <div class="vmact"><button class="mini-b ${vidLoop&&vidLoop.mid===m.id?'on p':''}" data-vloop="${esc(m.id)}">↻ Ripeti</button>${pl?'':`<button class="mini-b" data-vnew="${esc(m.id)}">+ Crea schema</button><select class="vlink" data-vlink="${esc(m.id)}" aria-label="Collega a uno schema esistente"><option value="">Collega a…</option>${plays.map(([pid,p])=>`<option value="${esc(pid)}">${esc(p.name)}</option>`).join('')}</select>`}<button class="mini-b" data-vdelm="${esc(m.id)}" aria-label="Elimina azione">✕</button></div></div></div>`}).join('');
+}
+function drawMarks(){const el=document.getElementById('vmarks'),c=SD.clips[vidSel];if(el&&c)el.innerHTML=marksHTML(c)}
+async function mountVideo(){
+  const f=document.getElementById('vFile');if(f)f.onchange=()=>addFile(f.files[0]);
+  const yf=document.getElementById('ytForm');if(yf)yf.onsubmit=e=>{e.preventDefault();addYT($('#ytUrl').value)};
+  if(!vidSel||!SD.clips[vidSel])return;
+  const c=SD.clips[vidSel],box=document.getElementById('vbox');vidDestroy();
+  try{vidPl=await makePlayer(box,c,{fileKey:vidSel})}catch(e){vidPl=null}
+  if(!document.body.contains(box))return;
+  const ph=box.querySelector('.load');
+  if(!vidPl){if(ph)ph.outerHTML=c.src==='yt'?'<p class="load" style="padding:30px 10px">Il lettore YouTube non si carica in questa versione. Apri l\'app dal sito o dal telefono, oppure carica il file.</p>':`<div class="vmiss"><p>Il file <b>${esc(c.fileName||'')}</b> non è su questo dispositivo.</p><label class="btn" for="vRe">Ricarica il file</label><input type="file" id="vRe" accept="video/*" hidden></div>`;
+    const re=document.getElementById('vRe');if(re)re.onchange=async()=>{const fl=re.files[0];if(!fl)return;try{await IDB.put(vidSel,fl);render()}catch(e){vidMsg='Non riesco a salvare il file su questo dispositivo.'}};return}
+  if(ph)ph.remove();
+  if(vidPl.el)vidPl.el.onclick=()=>togglePlay();
+}
+function togglePlay(){if(!vidPl)return;if(vidPl.paused())vidPl.play();else vidPl.pause();setTimeout(()=>{const b=document.getElementById('vPlay');if(b&&vidPl)b.textContent=vidPl.paused()?'▶':'❚❚'},150)}
+async function addFile(fl){
+  if(!fl)return;if(!/^video\//.test(fl.type)&&!/\.(mp4|mov|m4v|webm|mkv)$/i.test(fl.name)){vidMsg='Questo file non sembra un video.';render();return}
+  const id=rid();try{await IDB.put(id,fl);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}catch(e){vidMsg='Non riesco a salvare il video su questo dispositivo (spazio pieno o navigazione privata).';render();return}
+  const nx=nextGame();SD.clips[id]={title:fl.name.replace(/\.[^.]+$/,'').slice(0,100),opp:vidOpp||(nx?oppOf(nx):''),src:'file',fileName:fl.name.slice(0,120),fileSize:fl.size,marks:[],created:todayISO()};
+  sdSave('clips',id,0);vidMsg='';vidSel=id;render();scrollTo(0,0);
+}
+function addYT(url){const y=ytId(url);if(!y){vidMsg='Link YouTube non riconosciuto: copia l\'indirizzo del video.';render();return}
+  const id=rid(),nx=nextGame();SD.clips[id]={title:'Video YouTube',opp:vidOpp||(nx?oppOf(nx):''),src:'yt',yt:y,start:ytStart(url),marks:[],created:todayISO()};sdSave('clips',id,0);vidMsg='';vidSel=id;render();scrollTo(0,0)}
+function markNow(){const c=SD.clips[vidSel];if(!c||!vidPl)return;vidPl.pause();const t=Math.round(vidPl.time()*100)/100,txt=($('#vText')?.value||'').trim().slice(0,80);
+  c.marks=[...(c.marks||[]),{id:rid(),t,tag:vidTag,text:txt}];const i=$('#vText');if(i)i.value='';sdSave('clips',vidSel,300);drawMarks()}
+function playFromMark(m){const c=SD.clips[vidSel];if(!c)return;const nxt=clipMarks(c).find(x=>x.t>m.t+1);return {a:Math.max(0,m.t-1),b:nxt?Math.min(nxt.t,m.t+12):m.t+10,mid:m.id}}
+function videoClick(e){
+  const t=e.target;
+  const vo=t.closest('[data-vopp]');if(vo){vidOpp=vo.dataset.vopp;render();return true}
+  const cl=t.closest('[data-clip]');if(cl){vidSel=cl.dataset.clip;render();scrollTo(0,0);return true}
+  if(!vidSel)return false;const c=SD.clips[vidSel];if(!c)return false;
+  if(t.closest('#vBack')){vidDestroy();vidSel=null;render();return true}
+  if(t.closest('#vPlay')){togglePlay();return true}
+  const st=t.closest('[data-vstep]');if(st&&vidPl){vidPl.pause();vidPl.seek(vidPl.time()+ +st.dataset.vstep);const b=$('#vPlay');if(b)b.textContent='▶';return true}
+  const rt=t.closest('[data-vrate]');if(rt&&vidPl){vidPl.rate(+rt.dataset.vrate);document.querySelectorAll('[data-vrate]').forEach(b=>b.className='mini-b'+(b===rt?' on p':''));return true}
+  if(t.closest('#vMark')){markNow();return true}
+  const sk=t.closest('[data-vseek]');if(sk&&vidPl){const m=c.marks.find(x=>x.id===sk.dataset.vseek);if(m){vidPl.seek(m.t);vidPl.pause()}return true}
+  const lp=t.closest('[data-vloop]');if(lp&&vidPl){const m=c.marks.find(x=>x.id===lp.dataset.vloop);if(m){if(vidLoop&&vidLoop.mid===m.id){vidLoop=null}else{vidLoop=playFromMark(m);vidPl.seek(vidLoop.a);vidPl.rate(0.5);document.querySelectorAll('[data-vrate]').forEach(b=>b.className='mini-b'+(b.dataset.vrate==='0.5'?' on p':''));vidPl.play()}drawMarks()}return true}
+  const dm=t.closest('[data-vdelm]');if(dm){c.marks=c.marks.filter(x=>x.id!==dm.dataset.vdelm);if(vidLoop&&vidLoop.mid===dm.dataset.vdelm)vidLoop=null;sdSave('clips',vidSel,300);drawMarks();return true}
+  const nw=t.closest('[data-vnew]');if(nw){const m=c.marks.find(x=>x.id===nw.dataset.vnew);if(m){const pid=rid(),p=blankPlay();p.name=((c.opp?city(c.opp)+' · ':'')+(m.text||m.tag)).slice(0,80);p.cat=m.tag;p.opp=c.opp||'';p.src={clip:vidSel,t:m.t};p.notes=`Ricostruito dal video "${c.title||''}" al minuto ${mmssV(m.t)}.`;
+    PL[pid]=p;m.play=pid;sdSave('clips',vidSel,0);if(plDb)plDb.collection('plays').doc(pid).set(clone(p)).catch(()=>{});vidDestroy();staffSec='schemi';openPlay(pid)}return true}
+  const vp=t.closest('[data-vplay]');if(vp){e.preventDefault();vidDestroy();staffSec='schemi';openPlay(vp.dataset.vplay);return true}
+  if(t.closest('#vDel')){if(!c._del){c._del=true;const b=$('#vDel');if(b)b.textContent='Conferma eliminazione';return true}vidDestroy();delete SD.clips[vidSel];sdSave('clips',vidSel,0);IDB.del(vidSel).catch(()=>{});vidSel=null;render();return true}
+  return false;
+}
+function videoChange(e){const t=e.target,c=SD.clips[vidSel];
+  if(t.id==='vTag'){vidTag=t.value;return true}
+  if(!c)return false;
+  if(t.id==='vOpp'){c.opp=t.value;sdSave('clips',vidSel,0);drawMarks();return true}
+  if(t.dataset.vlink&&t.value){const m=c.marks.find(x=>x.id===t.dataset.vlink);if(m){m.play=t.value;sdSave('clips',vidSel,0);drawMarks()}return true}
+  return false}
+function videoInput(e){const t=e.target,c=SD.clips[vidSel];if(c&&t.id==='vTitle'){c.title=t.value.slice(0,100);sdSave('clips',vidSel,700);return true}return false}
+addEventListener('keydown',e=>{if(tab!=='schemi'||staffSec!=='video'||!vidPl||edit)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  if(e.key===' '){e.preventDefault();togglePlay()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();vidPl.pause();vidPl.seek(vidPl.time()+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?2:0.04))}else if(e.key==='m'||e.key==='M'){e.preventDefault();markNow()}});
+
+// ---------- video di riferimento accanto alla lavagna ----------
+async function syncPip(){
+  const want=tab==='schemi'&&edit&&edit.p.src&&SD.clips[edit.p.src.clip]?edit.id:null;
+  const btn=document.getElementById('pipBtn');if(btn)btn.textContent=pipHidden?'Mostra il video':'Nascondi il video';
+  if(want===pipFor_){const el=document.getElementById('pip');if(el)el.hidden=pipHidden;return}
+  if(pipPl){pipPl.destroy();pipPl=null}const old=document.getElementById('pip');if(old)old.remove();pipFor_=want;if(!want)return;
+  const c=SD.clips[edit.p.src.clip],t0=edit.p.src.t||0;
+  const el=document.createElement('div');el.id='pip';el.className='pip';el.hidden=pipHidden;el.innerHTML=`<div class="piph"><b>${esc(c.title||'Video')} · ${mmssV(t0)}</b><button class="mini-b" id="pipX" aria-label="Nascondi il video">✕</button></div><div class="pipv"></div>`;
+  document.body.appendChild(el);el.querySelector('#pipX').onclick=()=>{pipHidden=true;el.hidden=true;const b=document.getElementById('pipBtn');if(b)b.textContent='Mostra il video'};
+  try{pipPl=await makePlayer(el.querySelector('.pipv'),c,{fileKey:edit.p.src.clip,start:Math.max(0,t0-1)})}catch(e){pipPl=null}
+  if(pipFor_!==want){if(pipPl){pipPl.destroy();pipPl=null}return}
+  if(!pipPl){el.querySelector('.pipv').innerHTML='<p class="sub" style="padding:12px">Il video non è disponibile su questo dispositivo.</p>';return}
+  const cl=SD.clips[edit.p.src.clip],nx=clipMarks(cl).find(x=>x.t>t0+1);pipPl.loop={a:Math.max(0,t0-1),b:nx?Math.min(nx.t,t0+12):t0+10};pipPl.rate(0.5);pipPl.seek(pipPl.loop.a);pipPl.play();
+}
+
+// ---------- nel report pre-partita ----------
+function observedHTML(slug){
+  if(!staffOK())return '';
+  const cnt={};for(const c of Object.values(SD.clips))if(c.opp===slug)for(const m of c.marks||[])if(m.play&&PL[m.play])cnt[m.play]=(cnt[m.play]||0)+1;
+  const tags={};for(const c of Object.values(SD.clips))if(c.opp===slug)for(const m of c.marks||[])tags[m.tag]=(tags[m.tag]||0)+1;
+  const plays=Object.entries(PL).filter(([pid,p])=>p.opp===slug||cnt[pid]).sort((a,b)=>(cnt[b[0]]||0)-(cnt[a[0]]||0));
+  const nm=Object.values(tags).reduce((a,b)=>a+b,0);
+  if(!plays.length&&!nm)return `<div class="panel" style="margin-top:14px"><h3>Schemi osservati nei video</h3><p class="sub" style="margin:0">Nessun video analizzato per questa squadra. Caricane uno nell'area Staff, sezione Video.</p></div>`;
+  return `<div class="panel" style="margin-top:14px"><h3>Schemi osservati nei video</h3><p class="sub" style="margin:-4px 0 10px">${nm} azioni segnate${nm?': '+Object.entries(tags).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k.toLowerCase())} ${v}`).join(', '):''}</p>${plays.map(([pid,p])=>`<div class="drill"><button class="dthumb" data-openplay="${esc(pid)}" aria-label="Apri ${esc(p.name)}">${playSVG(p,p.frames.length-1,{all:true,cls:'mini'})}</button><div><b>${esc(p.name)}</b><div class="m">${esc(p.cat)}${cnt[pid]?` · visto ${cnt[pid]} ${cnt[pid]===1?'volta':'volte'}`:''}</div></div><span></span></div>`).join('')}</div>`;
+}
+
 // ---------- area staff: navigazione ----------
 let staffSec='schemi',sessEdit=null,sessDel=false,benchGame=null,benchReset=false;
-const SECS=[['schemi','Schemi'],['allenamenti','Allenamenti'],['giocatori','Giocatori'],['panchina','Panchina']];
+const SECS=[['schemi','Schemi'],['video','Video'],['allenamenti','Allenamenti'],['giocatori','Giocatori'],['panchina','Panchina']];
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const isoDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return new Date(y||1970,(m||1)-1,d||1)};
 const daysAgo=s=>Math.round((isoDate(todayISO())-isoDate(s))/864e5);
@@ -826,7 +991,8 @@ function refreshNotes(){const s=document.getElementById('notesSlot');if(s&&s.dat
 // ---------- eventi dell'area staff ----------
 function staffClick(e){
   const t=e.target;
-  const sec=t.closest('[data-sec]');if(sec){staffSec=sec.dataset.sec;sessEdit=null;render();return true}
+  const sec=t.closest('[data-sec]');if(sec){vidDestroy();staffSec=sec.dataset.sec;sessEdit=null;render();return true}
+  if(staffSec==='video'&&videoClick(e))return true;
   if(staffSec==='allenamenti'){
     if(t.closest('#newSess')){newSession();render();scrollTo(0,0);return true}
     const ss=t.closest('[data-sess]');if(ss){sessEdit=ss.dataset.sess;sessDel=false;render();scrollTo(0,0);return true}
@@ -855,13 +1021,13 @@ function staffClick(e){
   return false;
 }
 function staffInput(e){
-  const t=e.target;
+  const t=e.target;if(staffSec==='video'&&tab==='schemi'&&videoInput(e))return;
   if(t.dataset.sf&&SD.sessions[sessEdit]){const s=SD.sessions[sessEdit];s[t.dataset.sf]=t.dataset.sf==='dur'?Math.max(0,Math.min(300,+t.value||0)):t.value;sdSave('sessions',sessEdit,700);return}
   if(t.dataset.avn){const id=t.dataset.avn;SD.avail[id]={...(SD.avail[id]||{s:'ok'}),note:t.value.slice(0,80),updated:Date.now()};sdSave('avail',id,700);return}
   if(t.dataset.note){const id=t.dataset.note;SD.notes[id]={...(SD.notes[id]||{}),[t.dataset.nf]:t.value,updated:Date.now()};sdSave('notes',id,700);return}
 }
 function staffChange(e){
-  const t=e.target;
+  const t=e.target;if(staffSec==='video'&&tab==='schemi'&&videoChange(e))return;
   if(t.id==='benchSel'){benchGame=t.value;benchReset=false;render();return}
   if(t.id==='addDrill'&&t.value&&SD.sessions[sessEdit]){const s=SD.sessions[sessEdit];s.drills=[...(s.drills||[]),t.value];sdSave('sessions',sessEdit);render();return}
   if(t.dataset.rpe&&SD.sessions[sessEdit]){const s=SD.sessions[sessEdit];s.rpe=s.rpe||{};if(t.value)s.rpe[t.dataset.rpe]=+t.value;else delete s.rpe[t.dataset.rpe];sdSave('sessions',sessEdit);return}
@@ -907,7 +1073,7 @@ function vSchemi(){
   initPlays();
   if(edit)return vEditor();
   if(sb&&['auth','login','sent','notstaff'].includes(plState))return authPanel();
-  if(staffSec!=='schemi')return staffHead()+({allenamenti:vTrain,giocatori:vSquad,panchina:vBench}[staffSec])();
+  if(staffSec!=='schemi')return staffHead()+({allenamenti:vTrain,giocatori:vSquad,panchina:vBench,video:vVideo}[staffSec])();
   const list=Object.entries(PL).filter(([id,p])=>!catF||p.cat===catF).sort((a,b)=>(b[1].updated||0)-(a[1].updated||0));
   const note=plState==='local'?'Gli schemi vengono salvati in questo browser: su un altro dispositivo non li ritrovi.':plState==='none'?'Salvataggio non disponibile in questa vista: gli schemi creati restano solo finché la pagina è aperta.':plState==='slow'?'Non riesco ancora a raggiungere gli schemi salvati: riprovo in automatico.':plState==='error'?'Gli schemi salvati non sono raggiungibili in questo momento.':plState==='readonly'?'Hai accesso in sola lettura: puoi guardare gli schemi ma non modificarli.':'';
   const cats=[...new Set([...CATS,...Object.values(PL).map(p=>p.cat)])];
@@ -923,7 +1089,7 @@ function vEditor(){
   return `<section class="ed"><div class="edtop"><button class="chip" id="back">‹ Schemi</button><span id="saveMsg" class="note" style="margin:0"></span></div>
   <div class="edgrid"><div><div class="board" id="board">${playSVG(p,k,{interactive:true,id:'bsvg'})}</div>
   <div class="frames">${p.frames.map((fr,i)=>`<button class="chip ${i===k?'on':''}" data-fr="${i}">${i?'Fase '+i:'Partenza'}</button>`).join('')}<button class="chip" id="addFr">+ Fase</button></div>
-  <div class="playbar"><button class="btn" id="playBtn">▶ Riproduci</button>${[[.5,'Lento'],[1,'Normale'],[2,'Veloce']].map(([v,l])=>`<button class="chip ${playSpeed===v?'on':''}" data-speed="${v}">${l}</button>`).join('')}<button class="chip ${playLoop?'on':''}" id="loopBtn">↻ Ripeti</button></div><p class="playcap" id="playCap" hidden></p></div>
+  <div class="playbar"><button class="btn" id="playBtn">▶ Riproduci</button>${[[.5,'Lento'],[1,'Normale'],[2,'Veloce']].map(([v,l])=>`<button class="chip ${playSpeed===v?'on':''}" data-speed="${v}">${l}</button>`).join('')}<button class="chip ${playLoop?'on':''}" id="loopBtn">↻ Ripeti</button></div>${p.src&&SD.clips[p.src.clip]?`<p style="margin:8px 0 0"><button class="chip" id="pipBtn">Nascondi il video</button> <span class="sub">azione ripresa dal video "${esc(SD.clips[p.src.clip].title||'')}"</span></p>`:''}<p class="playcap" id="playCap" hidden></p></div>
   <div class="edside"><label class="fl">Nome<input id="pName" value="${esc(p.name)}" maxlength="80"></label>
   <label class="fl">Tipo<select id="pCat">${[...new Set([...CATS,p.cat])].map(c=>`<option ${c===p.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
   <div class="fl"><span>${k?`Fase ${k}: strumento per i movimenti`:'Partenza: trascina i giocatori, tocca chi ha palla'}</span>${k?`<div class="chips" style="margin:6px 0 0">${TOOLS.map(([t,l])=>`<button class="chip ${tool===t?'on':''}" data-tool="${t}">${l}</button>`).join('')}</div><p class="note" style="margin-top:6px">${tool==='pass'?'Tocca il giocatore che riceve la palla.':'Trascina un giocatore nella posizione di arrivo.'} Tocca un giocatore senza trascinarlo per togliergli il movimento.</p>`:''}</div>
@@ -979,7 +1145,7 @@ function playAnim(){
     anim.raf=requestAnimationFrame(step)};
   editFrame=0;redrawBoard();anim.raf=requestAnimationFrame(step);
 }
-function mountSchemi(){
+function mountSchemi(){if(!edit&&staffSec==='video'){mountVideo();return}
   const m=$('#main');
   if(!edit){const nb=document.getElementById('newPlay');if(nb)nb.onclick=()=>{const id=rid();PL[id]=blankPlay();edit={id,p:clone(PL[id])};editFrame=0;delArm=false;render();scheduleSave();scrollTo(0,0)};return}
   bindBoard();setSaveMsg(plDb?(plState==='readonly'?'Sola lettura':'Salvataggio automatico attivo'):plState==='local'?'Salvataggio in questo browser':'Modifiche solo in questa sessione');
@@ -1000,6 +1166,7 @@ function editorClick(e){
   if(t.closest('#delFr')){stopAnim();const p=edit.p;const k=editFrame;const prev=p.frames[k-1];const nx=p.frames[k+1];if(nx){for(const key of Object.keys(nx.mv))if(!nx.mv[key])delete nx.mv[key]}p.frames.splice(k,1);if(nx){/* next phase now starts from previous positions */}editFrame=Math.max(0,k-1);render();scheduleSave();return true}
   const sp=t.closest('[data-speed]');if(sp){playSpeed=+sp.dataset.speed;document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('on',b===sp));return true}
   if(t.closest('#loopBtn')){playLoop=!playLoop;t.closest('#loopBtn').classList.toggle('on',playLoop);return true}
+  if(t.closest('#pipBtn')){pipHidden=!pipHidden;syncPip();return true}
   if(t.closest('#playBtn')){if(anim){stopAnim();render()}else playAnim();return true}
   if(t.closest('#dupPlay')){const id=rid();const c=clone(edit.p);c.name=c.name+' (copia)';c.updated=Date.now();PL[id]=c;edit={id,p:clone(c)};editFrame=0;render();scheduleSave();return true}
   if(t.closest('#delPlay')){if(!delArm){delArm=true;render();return true}const id=edit.id;delete PL[id];clearTimeout(saveT);edit=null;delArm=false;render();if(plDb&&plState!=='readonly')plDb.collection('plays').doc(id).delete().catch(()=>{});else if(!plDb)saveLocal();return true}
@@ -1019,6 +1186,8 @@ function render(){
   if(tab==='home')fig('strip',drawStrip);
   if(tab==='avversari'){const s=$('#oppSel');if(s)s.onchange=e=>{oppSel=e.target.value;cmpB=null;render()};const a=$('#cmpA'),b=$('#cmpB');if(a){a.value=cmpA;a.onchange=e=>{cmpA=e.target.value;render()}}if(b&&cmpB){b.value=cmpB;b.onchange=e=>{cmpB=e.target.value;render()}}if(document.getElementById('radar'))fig('radar',drawRadar)}
   if(tab==='schemi')mountSchemi();
+  if(vidPl&&!(tab==='schemi'&&staffSec==='video'&&vidSel&&!edit))vidDestroy();
+  syncPip();
 }
 $('#main').addEventListener('submit',e=>{const f=e.target;if(f.id==='loginForm'||f.id==='codeForm'){e.preventDefault();authSubmit(f)}});
 $('#main').addEventListener('click',e=>{
@@ -1036,7 +1205,7 @@ $('#main').addEventListener('input',e=>{if(tab==='schemi')staffInput(e)});
 $('#main').addEventListener('change',e=>{if(tab==='schemi')staffChange(e)});
 $('#sheetIn').addEventListener('input',staffInput);
 $('#sheetIn').addEventListener('change',staffChange);
-$('#sheetIn').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p)openPlayer(p.dataset.p)});
+$('#sheetIn').addEventListener('click',e=>{const op=e.target.closest('[data-openplay]');if(op){const id=op.dataset.openplay;closeSheet();go('schemi');staffSec='schemi';openPlay(id);return}const p=e.target.closest('[data-p]');if(p)openPlayer(p.dataset.p)});
 
 (async()=>{try{
   L=await getJSON('data/league.json');L.players.forEach(p=>byId[p.id]=p);L.teams.forEach(t=>t.net=t.ortg-t.drtg);
