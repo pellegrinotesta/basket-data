@@ -1,0 +1,9 @@
+{
+  "appId": "it.pellegrinotesta.basketdata",
+  "appName": "Avellino Basket",
+  "webDir": "docs",
+  "backgroundColor": "#0b3b27",
+  "android": {
+    "allowMixedContent": false
+  }
+}

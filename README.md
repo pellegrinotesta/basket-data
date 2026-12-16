@@ -11,7 +11,19 @@ App mobile non ufficiale di analisi dedicata ad **Avellino** in **Serie A2** di 
 
 L'app è una pagina statica: `docs/index.html` più i file JSON in `docs/data/`. Non servono build, framework o server.
 
-## Installarla sul telefono
+## App Android (APK)
+
+La stessa app è impacchettata come app Android con [Capacitor](https://capacitorjs.com): il progetto è in `android/`, la configurazione in `capacitor.config.json` e l'app web che contiene è la cartella `docs/`.
+
+- A ogni modifica di `docs/` o `android/` su `main` o `develop`, il workflow **App Android** costruisce l'APK.
+- L'APK si scarica dalle **Releases** del repository (`apk-main` o `apk-develop`), anche direttamente dal telefono, oppure tra i file dell'esecuzione nella scheda *Actions*.
+- Per installarlo: apri il file sul telefono e consenti l'installazione da origini sconosciute quando Android lo chiede.
+- L'app scarica i dati aggiornati dal sito su GitHub Pages; senza rete usa quelli inclusi nell'APK.
+- È un APK di prova (firmato con la chiave di debug). Per pubblicarlo sul Play Store serve una build firmata con una chiave propria.
+
+In locale, con Android Studio installato: `npm install`, poi `npm run apk` (l'APK finisce in `android/app/build/outputs/apk/debug/`).
+
+## Installarla sul telefono come web app
 
 L'app è una **PWA (Progressive Web App)**: una volta pubblicata su GitHub Pages si installa come un'app, senza passare dagli store.
 

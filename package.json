@@ -1,0 +1,17 @@
+{
+  "name": "avellino-basket-data",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App Android di Avellino Basket Data: la web app in docs/ impacchettata con Capacitor",
+  "scripts": {
+    "sync": "cap sync android",
+    "apk": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.0",
+    "@capacitor/core": "6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.0"
+  }
+}

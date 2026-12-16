@@ -50,7 +50,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/data
           git commit -m "Aggiorna dati Serie A2 ($(date -u +%Y-%m-%d))"
-          git push
+          # se nel frattempo qualcuno ha modificato il branch, riallinea e riprova (i dati generati vincono)
+          for i in 1 2 3; do
+            git push && break
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}"
+          done
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       # I push fatti dal workflow non fanno ripartire GitHub Pages da soli: lo chiediamo esplicitamente.

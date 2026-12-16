@@ -312,13 +312,17 @@ const fmtDL=d=>`${DOW[dt(d).getDay()]} ${+d.slice(6)} ${MON[+d.slice(4,6)]}`;
 let L=null,T=null,tab='home',sortK='min',luMin=10,oppSel=null,cmpA=null,cmpB=null,byId={},cache={},LG={};
 const drawers=new Map();const ro=new ResizeObserver(es=>es.forEach(e=>{const f=drawers.get(e.target);f&&f()}));
 function fig(id,fn){const el=document.getElementById(id);if(!el)return;drawers.set(el,()=>fn(el));ro.observe(el);fn(el)}
-async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const REMOTE='https://pellegrinotesta.github.io/basket-data/';
+async function getJSON(u){
+  if(NATIVE&&u.startsWith('data/')){try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),6000);const r=await fetch(REMOTE+u+'?v='+Date.now(),{signal:c.signal,cache:'no-store'});clearTimeout(tm);if(r.ok)return await r.json()}catch(e){}}
+  const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
 async function team(s){return cache[s]||(cache[s]=await getJSON('data/teams/'+s+'.json'))}
 
 const TABS=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>'],['roster','Roster','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/>'],['partite','Partite','<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],['rotazioni','Rotazioni','<path d="M20 12a8 8 0 01-14.3 4.9M4 12a8 8 0 0114.3-4.9"/><path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/>'],['avversari','Avversari','<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'],['schemi','Staff','<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 8.5l2.5 2.5M9.5 8.5L7 11"/><circle cx="16.5" cy="15" r="1.8"/><path d="M9 15.5c2.5 0 4-3 6.5-5.5"/>']];
 $('#nav').innerHTML=TABS.map(([k,l,i])=>`<button data-t="${k}"><svg viewBox="0 0 24 24">${i}</svg>${l}</button>`).join('');
 $('#topnav').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join('');
-function go(t){if(tab==='schemi'&&t!=='schemi'&&edit){clearTimeout(saveT);if(plDb&&plState!=='readonly')doSave();edit=null}if(t==='schemi'&&tab==='schemi'&&edit){clearTimeout(saveT);if(plDb&&plState!=='readonly')doSave();edit=null}tab=t;render();scrollTo(0,0)}
+function go(t){if(NATIVE&&!tabFromPop&&t!==tab){try{history.pushState({tab:t},'')}catch(e){}}tabFromPop=false;if(tab==='schemi'&&t!=='schemi'&&edit){clearTimeout(saveT);if(plDb&&plState!=='readonly')doSave();edit=null}if(t==='schemi'&&tab==='schemi'&&edit){clearTimeout(saveT);if(plDb&&plState!=='readonly')doSave();edit=null}tab=t;render();scrollTo(0,0)}
 $('#nav').onclick=$('#topnav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 $('#home').onclick=e=>{e.preventDefault();go('home')};
 
@@ -520,7 +524,7 @@ function playerNotes(p){
   if(p.usg!=null&&p.usg>=.26)n.push(`gran parte dei possessi passa da lui (${P(p.usg)})`);
   return n;
 }
-const canPrint=(()=>{try{return window.self===window.top}catch(e){return false}})();
+const canPrint=(()=>{try{return window.self===window.top&&!window.Capacitor}catch(e){return false}})();
 async function openReport(slug){
   const OT=await team(slug),o=tOf(slug),a=tOf(AV),nm=city(slug);
   const nx=T.calendar.find(c=>!c.res&&oppOf(c)===slug);
@@ -544,10 +548,13 @@ async function openReport(slug){
 }
 
 // ---------- sheets ----------
-function openSheet(head,body,after){$('#sheetIn').innerHTML=`<div class="shead">${head}<button class="close" id="x" aria-label="Chiudi">×</button></div><div class="sbody">${body}</div>`;$('#sheet').hidden=false;$('#sheetIn').scrollTop=0;$('#x').onclick=closeSheet;after&&after()}
-function closeSheet(){$('#sheet').hidden=true;[...drawers.keys()].forEach(k=>{if($('#sheet').contains(k)||!document.body.contains(k)){ro.unobserve(k);drawers.delete(k)}})}
+let sheetPushed=false;
+function openSheet(head,body,after){if(NATIVE&&!sheetPushed){try{history.pushState({sheet:1},'');sheetPushed=true}catch(e){}}$('#sheetIn').innerHTML=`<div class="shead">${head}<button class="close" id="x" aria-label="Chiudi">×</button></div><div class="sbody">${body}</div>`;$('#sheet').hidden=false;$('#sheetIn').scrollTop=0;$('#x').onclick=closeSheet;after&&after()}
+function closeSheet(fromPop){if(NATIVE&&sheetPushed&&fromPop!==true){sheetPushed=false;try{history.back()}catch(e){}}$('#sheet').hidden=true;[...drawers.keys()].forEach(k=>{if($('#sheet').contains(k)||!document.body.contains(k)){ro.unobserve(k);drawers.delete(k)}})}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+addEventListener('popstate',e=>{if(!NATIVE)return;if(sheetPushed){sheetPushed=false;closeSheet(true);return}if(!$('#sheet').hidden){closeSheet(true);return}const st=e.state&&e.state.tab;if(st&&st!==tab){tabFromPop=true;go(st)}});
+let tabFromPop=false;
 function shotRows(p){return bars([['Tiri da 2',p.fg2a?p.fg2m/p.fg2a:null,LG.fg2,.8],['Tiri da 3',p.fg3a?p.fg3m/p.fg3a:null,LG.fg3,.6],['Tiri liberi',p.fta?p.ftm/p.fta:null,LG.ft,1],['Quota da 3',p.tpar,LG.tpar,.9]].filter(r=>r[1]!=null))+`<p class="note" style="margin-top:8px">${p.fg2m}/${p.fg2a} da 2 · ${p.fg3m}/${p.fg3a} da 3 · ${p.ftm}/${p.fta} ai liberi · la tacca è la media A2</p>`}
 async function openPlayer(id){
   const p=byId[id];if(!p)return;const TT=p.team===AV?T:await team(p.team);
@@ -665,7 +672,7 @@ function authPanel(){
 async function authSubmit(f){
   const btn=f.querySelector('.btn');if(btn)btn.disabled=true;authMsg='';
   try{
-    if(f.id==='loginForm'){authEmail=f.querySelector('#email').value.trim();const {error}=await sb.auth.signInWithOtp({email:authEmail,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});if(error)throw error;plState='sent';authMsg='Email inviata: controlla anche lo spam.'}
+    if(f.id==='loginForm'){authEmail=f.querySelector('#email').value.trim();const {error}=await sb.auth.signInWithOtp({email:authEmail,options:{emailRedirectTo:NATIVE?REMOTE:location.origin+location.pathname,shouldCreateUser:true}});if(error)throw error;plState='sent';authMsg='Email inviata: controlla anche lo spam.'}
     else{const {error}=await sb.auth.verifyOtp({email:authEmail,token:f.querySelector('#otp').value.trim(),type:'email'});if(error)throw error}
   }catch(e){authMsg=(e?.status===429||/rate|seconds/i.test(e?.message||''))?'Troppi tentativi: aspetta un minuto e riprova.':f.id==='codeForm'?'Codice non valido o scaduto: richiedine uno nuovo.':'Invio non riuscito: '+(e?.message||'riprova tra poco.')}
   if(btn)btn.disabled=false;rerender();
@@ -1036,12 +1043,13 @@ $('#sheetIn').addEventListener('click',e=>{const p=e.target.closest('[data-p]');
   const sum=k=>L.players.reduce((s,p)=>s+p[k],0);LG={fg2:sum('fg2m')/sum('fg2a'),fg3:sum('fg3m')/sum('fg3a'),ft:sum('ftm')/sum('fta'),tpar:sum('fg3a')/(sum('fg2a')+sum('fg3a')),ts:sum('pts')/(2*(sum('fg2a')+sum('fg3a')+.44*sum('fta')))};
   T=await team(AV);
   const h=location.hash.slice(1);if(TABS.some(x=>x[0]===h))tab=h;
+  if(NATIVE){try{history.replaceState({tab},'')}catch(e){}}
   render();initPlays();
 }catch(e){$('#main').innerHTML='<p class="load wrap">Non riesco a caricare i dati. Ricarica la pagina.</p>'}})();
 }
 </script>
 <script>
-if(('serviceWorker' in navigator)&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+if(!window.Capacitor&&('serviceWorker' in navigator)&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 </script>
 </body>
 </html>

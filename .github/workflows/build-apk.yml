@@ -1,0 +1,70 @@
+name: App Android
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "docs/**"
+      - "android/**"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Installa Capacitor
+        run: npm ci
+
+      - name: Copia l'app web nel progetto Android
+        run: npx cap sync android
+
+      - name: Costruisci l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          mkdir -p ../dist
+          cp app/build/outputs/apk/debug/app-debug.apk "../dist/avellino-basket-${GITHUB_REF_NAME}.apk"
+
+      - name: Salva l'APK tra i file dell'esecuzione
+        uses: actions/upload-artifact@v4
+        with:
+          name: avellino-basket-${{ github.ref_name }}
+          path: dist/*.apk
+          retention-days: 30
+
+      # Una release fissa per branch, con l'APK scaricabile direttamente dal telefono
+      - name: Pubblica l'APK nella release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-${GITHUB_REF_NAME}"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" dist/*.apk \
+            --title "App Android (${GITHUB_REF_NAME})" \
+            --notes "APK di prova costruito dal branch ${GITHUB_REF_NAME}, commit ${GITHUB_SHA::7}. Scaricalo dal telefono e aprilo per installarlo (va consentita l'installazione da origini sconosciute)." \
+            --prerelease --target "$GITHUB_SHA"
