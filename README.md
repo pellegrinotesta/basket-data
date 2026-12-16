@@ -11,7 +11,19 @@ App mobile non ufficiale di analisi dedicata ad **Avellino** in **Serie A2** di 
 
 L'app è una pagina statica: `docs/index.html` più i file JSON in `docs/data/`. Non servono build, framework o server.
 
-## Installarla sul telefono
+## App Android (APK)
+
+La stessa app è impacchettata come app Android con [Capacitor](https://capacitorjs.com): il progetto è in `android/`, la configurazione in `capacitor.config.json` e l'app web che contiene è la cartella `docs/`.
+
+- A ogni modifica di `docs/` o `android/` su `main` o `develop`, il workflow **App Android** costruisce l'APK.
+- L'APK si scarica dalle **Releases** del repository (`apk-main` o `apk-develop`), anche direttamente dal telefono, oppure tra i file dell'esecuzione nella scheda *Actions*.
+- Per installarlo: apri il file sul telefono e consenti l'installazione da origini sconosciute quando Android lo chiede.
+- L'app scarica i dati aggiornati dal sito su GitHub Pages; senza rete usa quelli inclusi nell'APK.
+- È un APK di prova (firmato con la chiave di debug). Per pubblicarlo sul Play Store serve una build firmata con una chiave propria.
+
+In locale, con Android Studio installato: `npm install`, poi `npm run apk` (l'APK finisce in `android/app/build/outputs/apk/debug/`).
+
+## Installarla sul telefono come web app
 
 L'app è una **PWA (Progressive Web App)**: una volta pubblicata su GitHub Pages si installa come un'app, senza passare dagli store.
 
@@ -134,3 +146,8 @@ Statistiche, tabellini e play-by-play: [Lega Nazionale Pallacanestro](https://ww
 - **Disponibilità**: solo stato (disponibile, in dubbio, fuori) e una nota operativa breve. Diagnosi e dettagli medici non vanno scritti nell'app.
 - **Carico**: unità arbitrarie = fatica percepita (RPE 1-10) × minuti per gli allenamenti, minuti giocati × 7 per le partite. Il confronto con la media delle ultime 4 settimane compare dopo 3 settimane di allenamenti registrati.
 - **Panchina live**: il cronometro è quello della panchina, va avviato e fermato insieme a quello ufficiale. Con il database collegato, tutti i dispositivi dello staff vedono lo stesso stato; se due persone modificano nello stesso istante vale l'ultima modifica.
+
+### Video degli avversari
+Nell'area Staff, sezione **Video**: carica uno spezzone dal telefono o dal computer, oppure incolla un link YouTube. Puoi guardarlo a 0,25× o 0,5×, andare avanti e indietro di un fotogramma, segnare ogni azione (tipo e descrizione) e ripeterla in loop. Da un'azione segnata crei uno schema sulla lavagna: il video resta in un riquadro accanto mentre ridisegni i movimenti. Il report pre-partita mostra gli schemi osservati per quell'avversaria.
+
+I file video restano sul dispositivo (IndexedDB) e non vengono caricati online: allo staff arrivano solo titolo, avversaria e azioni segnate. Su un altro dispositivo basta ricaricare lo stesso file. Se usi Supabase, riesegui `supabase/schema.sql` per abilitare la raccolta `clips` e le colonne `opp` e `src` degli schemi.
