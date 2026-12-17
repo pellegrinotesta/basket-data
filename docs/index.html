@@ -188,6 +188,7 @@ textarea{line-height:1.4;resize:vertical}
 /* sheet */
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(5,20,12,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
+html.locked{overflow:hidden}.sheet,.sheet>div{overscroll-behavior:contain}
 .sheet>div{background:var(--paper);width:min(920px,100%);max-height:92svh;overflow:auto;border-radius:22px 22px 0 0;padding:0 0 calc(24px + env(safe-area-inset-bottom,0px))}
 .shead{background:var(--deep);color:#fff;padding:20px max(18px,4vw) 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;position:sticky;top:0;z-index:1}
 .shead .jn{font:800 64px/.8 Archivo,system-ui,sans-serif;font-stretch:62%;color:var(--mint)}
@@ -617,8 +618,13 @@ async function openReport(slug){
 
 // ---------- sheets ----------
 let sheetPushed=false;
-function openSheet(head,body,after){if(NATIVE&&!sheetPushed){try{history.pushState({sheet:1},'');sheetPushed=true}catch(e){}}$('#sheetIn').innerHTML=`<div class="shead">${head}<button class="close" id="x" aria-label="Chiudi">×</button></div><div class="sbody">${body}</div>`;$('#sheet').hidden=false;$('#sheetIn').scrollTop=0;$('#x').onclick=closeSheet;after&&after()}
-function closeSheet(fromPop){if(NATIVE&&sheetPushed&&fromPop!==true){sheetPushed=false;try{history.back()}catch(e){}}$('#sheet').hidden=true;[...drawers.keys()].forEach(k=>{if($('#sheet').contains(k)||!document.body.contains(k)){ro.unobserve(k);drawers.delete(k)}})}
+// blocca lo scorrimento della pagina dietro la finestra aperta (anche su iPhone, dove overflow:hidden non basta)
+let lockY=null;
+function lockScroll(){if(lockY!==null)return;lockY=scrollY;const sb=innerWidth-document.documentElement.clientWidth;const b=document.body.style;
+  b.position='fixed';b.top=-lockY+'px';b.left='0';b.right='0';b.width='100%';if(sb>0)b.paddingRight=sb+'px';document.documentElement.classList.add('locked')}
+function unlockScroll(){if(lockY===null)return;const y=lockY;lockY=null;const b=document.body.style;b.position=b.top=b.left=b.right=b.width=b.paddingRight='';document.documentElement.classList.remove('locked');scrollTo(0,y)}
+function openSheet(head,body,after){if(NATIVE&&!sheetPushed){try{history.pushState({sheet:1},'');sheetPushed=true}catch(e){}}$('#sheetIn').innerHTML=`<div class="shead">${head}<button class="close" id="x" aria-label="Chiudi">×</button></div><div class="sbody">${body}</div>`;lockScroll();$('#sheet').hidden=false;$('#sheetIn').scrollTop=0;$('#x').onclick=closeSheet;after&&after()}
+function closeSheet(fromPop){if(NATIVE&&sheetPushed&&fromPop!==true){sheetPushed=false;try{history.back()}catch(e){}}$('#sheet').hidden=true;unlockScroll();[...drawers.keys()].forEach(k=>{if($('#sheet').contains(k)||!document.body.contains(k)){ro.unobserve(k);drawers.delete(k)}})}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 addEventListener('popstate',e=>{if(!NATIVE)return;if(sheetPushed){sheetPushed=false;closeSheet(true);return}if(!$('#sheet').hidden){closeSheet(true);return}const st=e.state&&e.state.tab;if(st&&st!==tab){tabFromPop=true;go(st)}});
