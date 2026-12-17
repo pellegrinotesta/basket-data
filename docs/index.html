@@ -228,6 +228,7 @@ footer{color:var(--mut);font-size:13px;padding-block:26px 30px}
 .seg{display:flex;gap:4px;padding:4px;background:var(--soft);border-radius:14px;margin:14px 0 4px;overflow-x:auto}
 .seg button{flex:1 0 auto;border:0;background:none;font:600 15px Archivo,system-ui,sans-serif;color:var(--mut);padding:10px 9px;border-radius:10px;cursor:pointer;min-height:44px}
 .seg button.on{background:var(--paper);color:var(--lead);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+@media(max-width:620px){.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.6em,1fr));overflow:visible}.seg button{padding:10px 4px}}
 .sform{display:grid;gap:12px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .drill{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
 .drill .m{font-size:13px;color:var(--mut)}.dthumb{border:0;padding:0;background:none;cursor:pointer}.dthumb svg{width:84px;height:auto;border-radius:8px;display:block}
