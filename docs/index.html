@@ -280,6 +280,17 @@ select.rpe{min-height:36px;padding:4px 6px;font-size:15px}
 .pip{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 24px));z-index:15;background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);overflow:hidden}
 @media(min-width:900px){.pip{bottom:20px}}.pip[hidden]{display:none}
 .piph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;font-size:13px}.piph b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pipv{aspect-ratio:16/9;background:#000}
+.ffr{display:grid;grid-template-columns:minmax(0,1fr) 4.2em 4.2em;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}.ffh{border-top:0;padding:0 0 4px;font-size:13px}.ffh b{text-align:right}
+.ffl b{display:block;font-size:15px}.ffl span{font-size:13px;color:var(--mut)}
+.ffv{font:800 24px/1 Archivo,system-ui,sans-serif;font-stretch:72%;text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}.ffv.w{color:var(--lead)}.ffv.o.w{color:var(--ink)}
+.ffm{grid-column:1/-1;font-size:13px;color:var(--mut)}.up{color:var(--lead);font-weight:600}.dn{color:var(--org);font-weight:600}
+.srleg{display:flex;gap:14px;font-size:13px;margin-bottom:4px}.srleg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.srleg .us::before{background:var(--lead)}.srleg .th::before{background:var(--mut)}
+.srr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:2px 12px;padding:9px 0;border-top:1px solid var(--rule);align-items:center}
+.srl b{display:block;font-size:15px}.srl span{font-size:12.5px;color:var(--mut);line-height:1.3;display:block}
+.srx{display:flex;align-items:center;gap:6px;height:16px;margin:2px 0}.srx i{display:block;height:10px;border-radius:3px;min-width:2px}.srx.us i{background:var(--lead)}.srx.th i{background:var(--mut);opacity:.55}.srx em{font-style:normal;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.srm{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.unr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:9px 0;border-top:1px solid var(--rule);align-items:center}.unh{border-top:0;padding:0 0 4px;font-size:13px;color:var(--mut)}
+.unn{font-size:14px;font-weight:500}.unv{display:grid;grid-template-columns:3.2em 3.6em 2.6em;text-align:right;gap:6px;font-size:14px}
 .mo{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--rule)}
 .mo:last-child{border-bottom:0}
 .mo .n{font-weight:700}.mo .m{font-size:13px;color:var(--mut)}
@@ -489,6 +500,46 @@ function rankBy(slug,f,asc){const v=L.teams.map(t=>[t.slug,f(t)]).filter(x=>x[1]
 const lgAvg=f=>{const v=L.teams.map(f).filter(x=>x!=null);return v.reduce((s,x)=>s+x,0)/v.length};
 const names5=ids=>ids.map(short).map(esc).join(' · ');
 
+
+// ---------- analisi della partita: quattro fattori, origine dei punti, quintetti ----------
+const avgOf=(gs,f)=>{const v=gs.map(f).filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+const ffOf=(b,o)=>{const fga=b.fg2a+b.fg3a,ps=fga-b.oreb+b.tov+.44*b.fta;return {efg:(b.fg2m+1.5*b.fg3m)/fga,tov:b.tov/ps,oreb:b.oreb/(b.oreb+o.dreb),ftr:b.fta/fga}};
+const FF=[['efg','Tiro','eFG%',1,.40],['tov','Palle perse','palle perse ogni 100 possessi',-1,.25],['oreb','Rimbalzi offensivi','rimbalzi offensivi presi',1,.20],['ftr','Liberi','liberi tirati ogni 100 tiri',1,.15]];
+function fourHTML(g,op){
+  const us=ffOf(g.box,g.oppBox),th=ffOf(g.oppBox,g.box),T0=L.teams.find(t=>t.slug===AV),O0=L.teams.find(t=>t.slug===g.opp)||{};
+  const seas={efg:T0.efg,tov:T0.tovPct,oreb:T0.orebPct,ftr:T0.ftr},conc={efg:O0.oppEfg,tov:O0.oppTovPct,oreb:O0.drebPct!=null?1-O0.drebPct:null,ftr:O0.oppFtr};
+  let won=0,wsum=0;
+  const rows=FF.map(([k,lab,unit,dir,w])=>{const a=us[k],b=th[k],win=dir*(a-b)>0;if(win){won++;wsum+=w}
+    const d=seas[k]!=null?(a-seas[k])*100:null,good=d!=null&&dir*d>0;
+    return `<div class="ffr"><div class="ffl"><b>${lab}</b><span>${unit}</span></div><div class="ffv ${win?'w':''}">${P(a).replace('%','')}</div><div class="ffv ${!win?'w':''} o">${P(b).replace('%','')}</div>
+     <div class="ffm">${d!=null?`<span class="${good?'up':'dn'}">${d>0?'+':'−'}${F(Math.abs(d))} rispetto alla media di Avellino (${P(seas[k])})</span>`:''}${conc[k]!=null?` · ${esc(op)} di solito concede ${P(conc[k])}`:''}</div></div>`}).join('');
+  const verdict=won>=3?`Avellino ha vinto ${won} fattori su 4`:won===2?`Fattori divisi: 2 a testa, ma ${wsum>.5?'Avellino':esc(op)} ha vinto i più pesanti`:`${esc(op)} ha vinto ${4-won} fattori su 4`;
+  const worst=FF.map(([k,lab,,dir])=>({lab,v:seas[k]!=null?dir*(us[k]-seas[k]):0})).sort((a,b)=>a.v-b.v)[0];
+  return `<div class="panel" style="margin-top:18px"><h3>I quattro fattori</h3><p class="sub" style="margin:-4px 0 12px">${verdict}.${worst&&worst.v<-.03?` Il calo più netto rispetto al solito: ${esc(worst.lab.toLowerCase())}.`:''}</p>
+   <div class="ffr ffh"><span></span><b style="color:var(--lead)">AVE</b><b>${esc(abbr(g.opp))}</b></div>${rows}
+   <p class="note">Il peso dei fattori sul risultato, secondo l'uso comune: tiro 40%, palle perse 25%, rimbalzi 20%, liberi 15%. In evidenza il valore di chi ha fatto meglio in questa partita.</p></div>`;
+}
+const SRC=[['fb','Contropiede','canestri entro 8 secondi da un recupero o da un rimbalzo difensivo'],['offTov','Da palle perse','punti nel possesso dopo una palla persa avversaria'],['second','Secondi tiri','punti dopo un rimbalzo offensivo'],['ft','Dalla lunetta',''],['p3','Da 3 punti',''],['p2','Da 2 punti','']];
+function srcHTML(g,op){
+  if(!g.src)return '';const gs=T.games.filter(x=>x.src);const mx=Math.max(1,...SRC.map(([k])=>Math.max(g.src[k],g.oppSrc[k])));
+  const rows=SRC.map(([k,lab,hint])=>{const a=g.src[k],b=g.oppSrc[k],av=avgOf(gs,x=>x.src[k]),d=av!=null?a-av:null;
+    return `<div class="srr"><div class="srl"><b>${lab}</b>${hint?`<span>${hint}</span>`:''}</div>
+     <div class="srb"><div class="srx us"><i style="width:${100*a/mx}%"></i><em>${a}</em></div><div class="srx th"><i style="width:${100*b/mx}%"></i><em>${b}</em></div></div>
+     <div class="srm">${av!=null?`media Avellino ${F(av)}${Math.abs(d)>=3?` · <span class="${d>0?'up':'dn'}">${d>0?'+':'−'}${F(Math.abs(d),0)}</span>`:''}`:''}</div></div>`}).join('');
+  const tovGap=g.src.offTov-g.oppSrc.offTov;
+  return `<div class="panel" style="margin-top:18px"><h3>Da dove arrivano i punti</h3><p class="sub" style="margin:-4px 0 12px">${tovGap>=5?`Avellino ha guadagnato ${tovGap} punti sfruttando le palle perse avversarie.`:tovGap<=-5?`${esc(op)} ha segnato ${-tovGap} punti in più dalle palle perse.`:'Sulle palle perse la partita è finita quasi in pari.'}</p>
+   <div class="srleg"><span class="us">Avellino</span><span class="th">${esc(op)}</span></div>${rows}
+   <p class="note">Ricostruito dalla cronaca della Lega, che non segna i contropiede in modo esplicito: è una stima. Una stessa azione può contare in più voci, come nei tabellini ufficiali.</p></div>`;
+}
+function unitsHTML(g){
+  const u=(g.units||[]).filter(x=>x[1]>=1);if(!u.length)return '';
+  const shown=u.slice(0,8),rest=u.slice(8).reduce((a,x)=>a+x[1],0)+(g.units||[]).filter(x=>x[1]<1).reduce((a,x)=>a+x[1],0);
+  const best=[...u].filter(x=>x[1]>=3).sort((a,b)=>(b[2]-b[3])-(a[2]-a[3]))[0],worst=[...u].filter(x=>x[1]>=3).sort((a,b)=>(a[2]-a[3])-(b[2]-b[3]))[0];
+  const row=x=>{const d=x[2]-x[3];return `<div class="unr"><div class="unn">${x[0].map(id=>esc(short(id))).join(' · ')}</div><div class="unv"><span class="num">${F(x[1])}′</span><span class="num">${x[2]}-${x[3]}</span><b class="num ${d>0?'up':d<0?'dn':''}">${d>0?'+':d<0?'−':''}${Math.abs(d)}</b></div></div>`};
+  return `<div class="panel" style="margin-top:18px"><h3>Quintetti della partita</h3><p class="sub" style="margin:-4px 0 10px">${best&&best[2]-best[3]>0?`Il migliore: ${best[0].map(id=>esc(short(id))).join(', ')} (${best[2]-best[3]>0?'+':''}${best[2]-best[3]} in ${F(best[1])} minuti).`:''}${worst&&worst!==best&&worst[2]-worst[3]<0?` Il peggiore: ${worst[0].map(id=>esc(short(id))).join(', ')} (−${worst[3]-worst[2]} in ${F(worst[1])} minuti).`:''}</p>
+   <div class="unr unh"><span>In campo</span><div class="unv"><span>min</span><span>punti</span><span>saldo</span></div></div>${shown.map(row).join('')}
+   ${rest>=1?`<p class="note">Altri quintetti: ${F(rest)} minuti in tutto.</p>`:''}<p class="note">Quintetti ricostruiti dalla cronaca, dove i cambi indicano solo chi entra: i minuti possono scostarsi di poco.</p></div>`;
+}
 function momentsHTML(g,usName,themName){
   const m=g.moments||{};const runs=(m.runs||[]).slice(0,4),ato=m.ato||[],c=m.clutch;
   const runRow=r=>{const who=r.for?usName:themName,col=r.for?'--lead':'--blu';return `<div class="mo"><b class="mopts" style="color:var(${col})">${r.pts}-0</b><div><div class="n">Parziale ${esc(who)}</div><div class="m">${esc(when(r.from||r.to))} → ${esc(mmss(qEnd(QN(r.to))-r.to))} · da ${r.score[0][0]}-${r.score[0][1]} a ${r.score[1][0]}-${r.score[1][1]}</div><div class="m">In campo per ${esc(usName)}: ${names5(r.ids)}</div></div></div>`};
@@ -592,6 +643,8 @@ function openGame(i){
   openSheet(`<div class="jn" style="font-size:44px">${w?'V':'P'}</div><div><h2>${g.home?`Avellino ${g.pts} – ${g.oppPts} ${esc(op)}`:`${esc(op)} ${g.oppPts} – ${g.pts} Avellino`}</h2><p>${esc(fmtDL(g.date))} · ${g.home?'in casa':'in trasferta'}${top?` · top scorer ${esc(pname(top[0]))} ${top[2]}`:''}</p></div>`,
   `<div class="scroll"><table><thead><tr><th></th>${g.q.map((q,k)=>`<th>${k<4?(k+1)+'°':'sup.'}</th>`).join('')}<th>Tot</th></tr></thead><tbody><tr class="me"><td>Avellino</td>${g.q.map(q=>`<td>${q[0]}</td>`).join('')}<td>${g.pts}</td></tr><tr><td>${esc(op)}</td>${g.q.map(q=>`<td>${q[1]}</td>`).join('')}<td><b>${g.oppPts}</b></td></tr></tbody></table></div>
   <h3 style="margin-top:20px">Andamento</h3><div class="fig" id="flow" style="height:230px"></div>
+  ${fourHTML(g,op)}
+  <div class="two">${srcHTML(g,op)}${unitsHTML(g)}</div>
   ${momentsHTML(g,'Avellino',op)}
   <div id="notesSlot" data-g="${esc(g.id)}">${notesHTML(g)}</div>
   <div class="two" style="margin-top:16px"><div class="panel"><div class="cmp" style="margin-bottom:6px"><b style="color:var(--lead)">AVE</b><span></span><b style="text-align:right">${esc(abbr(g.opp))}</b></div>${rows.map(r=>`<div class="cmp" style="padding:7px 0;border-top:1px solid var(--rule)"><span class="num">${r[1]}</span><span class="c">${r[0]}</span><span class="num" style="text-align:right">${r[2]}</span></div>`).join('')}</div>

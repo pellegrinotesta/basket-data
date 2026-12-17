@@ -151,3 +151,9 @@ Statistiche, tabellini e play-by-play: [Lega Nazionale Pallacanestro](https://ww
 Nell'area Staff, sezione **Video**: carica uno spezzone dal telefono o dal computer, oppure incolla un link YouTube. Puoi guardarlo a 0,25× o 0,5×, andare avanti e indietro di un fotogramma, segnare ogni azione (tipo e descrizione) e ripeterla in loop. Da un'azione segnata crei uno schema sulla lavagna: il video resta in un riquadro accanto mentre ridisegni i movimenti. Il report pre-partita mostra gli schemi osservati per quell'avversaria.
 
 I file video restano sul dispositivo (IndexedDB) e non vengono caricati online: allo staff arrivano solo titolo, avversaria e azioni segnate. Su un altro dispositivo basta ricaricare lo stesso file. Se usi Supabase, riesegui `supabase/schema.sql` per abilitare la raccolta `clips` e le colonne `opp` e `src` degli schemi.
+
+### Scheda partita
+Oltre a punteggio, andamento, momenti chiave e tabellino, ogni partita mostra:
+- **I quattro fattori** (tiro, palle perse, rimbalzi offensivi, liberi) confrontati con l'avversaria, con la media di Avellino e con quanto l'avversaria concede di solito.
+- **Da dove arrivano i punti**: contropiede, da palle perse, secondi tiri, lunetta, da 2 e da 3, per entrambe le squadre. È una stima ricostruita dalla cronaca (`scripts/detail.py`).
+- **Quintetti della partita**: minuti, punti fatti e subiti e saldo di ogni quintetto usato.
