@@ -309,6 +309,23 @@ select.rpe{min-height:36px;padding:4px 6px;font-size:15px}
 .lgo{display:grid;gap:10px}.lgo .enter{border:0;background:#f2601e;color:#fff;font:800 24px/1 Archivo,system-ui,sans-serif;font-stretch:75%;border-radius:16px;padding:18px;cursor:pointer;text-transform:uppercase;letter-spacing:.02em}
 .lgo .enter:focus-visible,.lgo .sec button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .lgo .sec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lgo .sec button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:12px 6px;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;min-height:48px}
+.landing .sweep{position:fixed;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.10) 50%,transparent 65%);transform:translateX(-120%);opacity:0}
+.landing.intro .dr{stroke-dasharray:1;stroke-dashoffset:1;animation:lDraw .9s cubic-bezier(.6,0,.3,1) forwards}
+.landing.intro .d2{animation-delay:.15s}.landing.intro .d3{animation-delay:.3s}.landing.intro .d4{animation-delay:.45s}
+.landing.intro .ball{animation:lBall 1s cubic-bezier(.3,0,.4,1) .1s both}
+.landing.intro .wipe{animation:lWipe .6s cubic-bezier(.7,0,.2,1) .55s both}
+.landing.intro .fade{animation:lFade .5s ease-out both}.landing.intro .f1{animation-delay:.9s}.landing.intro .f2{animation-delay:1.1s}.landing.intro .f3{animation-delay:1.55s}.landing.intro .f4{animation-delay:1.75s}
+.landing.intro .lrec .big{animation:lFade .3s ease-out .65s both}
+.landing.intro .pop{animation:lPop .35s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(1.2s + var(--i)*.08s)}
+.landing.intro .rise2{animation:lRise .6s cubic-bezier(.2,.8,.2,1) 1.35s both}
+.landing.intro .sweep{animation:lSweep 1.1s ease-in-out 1.3s both}
+@keyframes lDraw{to{stroke-dashoffset:0}}
+@keyframes lBall{0%{transform:translateY(-70vh) rotate(-200deg)}55%{transform:translateY(0) rotate(0)}68%{transform:translateY(-34px) rotate(25deg) scaleY(1)}80%{transform:translateY(0) scaleY(.9)}88%{transform:translateY(-10px)}100%{transform:none}}
+@keyframes lWipe{from{clip-path:inset(0 100% 0 0);transform:translateX(-10px)}to{clip-path:inset(0 0 0 0);transform:none}}
+@keyframes lFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes lPop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+@keyframes lRise{from{opacity:0;transform:translateY(40px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes lSweep{0%{opacity:0;transform:translateX(-120%)}20%{opacity:1}100%{opacity:0;transform:translateX(120%)}}
 @media(prefers-reduced-motion:reduce){.landing{transition:none}}
 .mo{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--rule)}
 .mo:last-child{border-bottom:0}
@@ -1299,13 +1316,20 @@ function landing(){
   const t=tOf(AV),pos=posOf(AV),nx=nextGame(),lg=T.games[T.games.length-1],fm=form(T,5);
   const dd=nx?daysTo(nx.date):null,cd=dd==null?'':dd<=0?'Oggi':dd===1?'Domani':`Tra ${dd} giorni`;
   const el=document.createElement('div');el.className='landing';el.id='landing';el.setAttribute('role','dialog');el.setAttribute('aria-label','Benvenuto');
-  el.innerHTML=`<svg class="court" viewBox="0 0 500 470" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3"><rect x="10" y="10" width="480" height="450"/><rect x="170" y="10" width="160" height="190"/><circle cx="250" cy="200" r="60"/><path d="M40 10v40a210 210 0 0 0 420 0V10"/><path d="M190 460a60 60 0 0 1 120 0"/><circle cx="250" cy="52" r="8"/><path d="M220 40h60"/></g></svg>
-  <div class="lin"><div><div class="lhead"><span class="logo" data-logo>${logoHTML()}</span><div><b>Avellino</b><span>Basket Data · Serie A2 2026-27</span></div></div></div>
-   <div class="lrec"><div class="big">${t.w}-${t.l}</div><div class="side"><b>${pos}° posto</b><span>${fm.length?'Ultime '+fm.length:''}</span><div class="lform">${fm.map(w=>`<i class="${w?'w':'l'}">${w?'V':'P'}</i>`).join('')}</div></div></div>
-   ${nx?`<div class="lnext"><span class="k">Prossima partita</span><div class="m">${esc(city(nx.home))} – ${esc(city(nx.away))}</div><div class="d">${esc(fmtDL(nx.date))} · ore ${esc(nx.time)} · ${esc(nx.venue||'')}</div><span class="cd">${cd}</span></div>`:''}
-   ${lg?`<p class="llast" style="margin:0">Ultima: <b>${lg.pts>lg.oppPts?'vittoria':'sconfitta'} ${lg.pts}-${lg.oppPts}</b> ${lg.home?'contro':'a'} ${esc(city(lg.opp))}</p>`:''}
-   <div class="lgo"><button class="enter" id="lEnter">Entra</button><div class="sec">${nx?`<button data-l="report">Report ${esc(city(oppOf(nx)))}</button>`:''}${lg?'<button data-l="last">Ultima partita</button>':''}<button data-l="staff">Area staff</button></div></div></div>`;
+  el.innerHTML=`<svg class="court" viewBox="0 0 500 470" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3"><rect class="dr" pathLength="1" x="10" y="10" width="480" height="450"/><rect class="dr d2" pathLength="1" x="170" y="10" width="160" height="190"/><circle class="dr d3" pathLength="1" cx="250" cy="200" r="60"/><path class="dr d2" pathLength="1" d="M40 10v40a210 210 0 0 0 420 0V10"/><path class="dr d4" pathLength="1" d="M190 460a60 60 0 0 1 120 0"/><circle class="dr d4" pathLength="1" cx="250" cy="52" r="8"/><path class="dr d4" pathLength="1" d="M220 40h60"/></g></svg><div class="sweep" aria-hidden="true"></div>
+  <div class="lin"><div><div class="lhead"><span class="logo ball" data-logo>${logoHTML()}</span><div><b class="wipe">Avellino</b><span class="fade f1">Basket Data · Serie A2 2026-27</span></div></div></div>
+   <div class="lrec"><div class="big" id="lCount" aria-label="${t.w} vinte, ${t.l} perse">${t.w}-${t.l}</div><div class="side fade f2"><b>${pos}° posto</b><span>${fm.length?'Ultime '+fm.length:''}</span><div class="lform">${fm.map((w,i)=>`<i style="--i:${i}" class="pop ${w?'w':'l'}">${w?'V':'P'}</i>`).join('')}</div></div></div>
+   ${nx?`<div class="lnext rise2"><span class="k">Prossima partita</span><div class="m">${esc(city(nx.home))} – ${esc(city(nx.away))}</div><div class="d">${esc(fmtDL(nx.date))} · ore ${esc(nx.time)} · ${esc(nx.venue||'')}</div><span class="cd">${cd}</span></div>`:''}
+   ${lg?`<p class="llast fade f3" style="margin:0">Ultima: <b>${lg.pts>lg.oppPts?'vittoria':'sconfitta'} ${lg.pts}-${lg.oppPts}</b> ${lg.home?'contro':'a'} ${esc(city(lg.opp))}</p>`:''}
+   <div class="lgo fade f4"><button class="enter" id="lEnter">Entra</button><div class="sec">${nx?`<button data-l="report">Report ${esc(city(oppOf(nx)))}</button>`:''}${lg?'<button data-l="last">Ultima partita</button>':''}<button data-l="staff">Area staff</button></div></div></div>`;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!still)el.classList.add('intro');
   document.body.appendChild(el);lockScroll();
+  const cnt=el.querySelector('#lCount');let raf=0;
+  if(!still){const t0=performance.now()+700,D=900;cnt.textContent='0-0';
+    const step=now=>{const k=Math.max(0,Math.min(1,(now-t0)/D)),e=1-Math.pow(1-k,3);cnt.textContent=`${Math.round(t.w*e)}-${Math.round(t.l*e)}`;if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+  const finish=()=>{if(!el.classList.contains('intro'))return;cancelAnimationFrame(raf);cnt.textContent=`${t.w}-${t.l}`;el.classList.remove('intro');el.classList.add('skip')};
+  el.addEventListener('pointerdown',e=>{if(el.classList.contains('intro')&&!e.target.closest('button'))finish()});
+  setTimeout(finish,2600);
   const close=after=>{try{sessionStorage.setItem('bd-landed','1')}catch(e){}el.classList.add('out');unlockScroll();setTimeout(()=>el.remove(),380);after&&after()};
   el.querySelector('#lEnter').onclick=()=>close();
   el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const k=b.dataset.l;close(()=>{if(k==='report')openReport(oppOf(nx));else if(k==='last')openGame(T.games.length-1);else go('schemi')})});
