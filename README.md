@@ -1,4 +1,4 @@
-# Avellino Basket Data
+# Timeout · gestione squadra (Avellino)
 
 App mobile non ufficiale di analisi dedicata ad **Avellino** in **Serie A2** di basket (stagione 2026-27).
 
@@ -161,4 +161,4 @@ Oltre a punteggio, andamento, momenti chiave e tabellino, ogni partita mostra:
 ### Pagina iniziale e logo
 All'apertura l'app mostra una pagina iniziale con bilancio, classifica, ultime 5, prossima partita con conto alla rovescia e ultimo risultato; si salta con **Entra** e non ricompare fino alla prossima apertura dell'app.
 
-Il logo ufficiale della squadra non è incluso nel progetto. Se avete il permesso di usarlo, salvatelo come `docs/icons/logo.svg` (o `docs/icons/logo.png`, quadrato, almeno 256×256): l'app lo mostra in intestazione e nella pagina iniziale al posto del pallone.
+Il logo dell'app è la T di **Timeout** (`docs/icons/timeout.svg`); le icone si rigenerano con lo script delle icone. Lo stemma ufficiale della squadra non è incluso: se avete il permesso di usarlo, salvatelo come `docs/icons/logo.svg` (o `logo.png`, quadrato, almeno 256×256) e compare nella pagina iniziale accanto al bilancio.
