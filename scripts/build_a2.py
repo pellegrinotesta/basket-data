@@ -7,6 +7,7 @@ GJ, TD, OUT, LMOD = sys.argv[1:5]
 sys.path.insert(0, LMOD)
 from lineups import track, secs
 from moments import analyze, season_summary
+from detail import sources
 
 G = json.load(open(GJ))
 from urllib.parse import unquote
@@ -96,6 +97,18 @@ team_games = defaultdict(list)
 KEYS = ['pts', 'fg2m', 'fg2a', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pfc', 'pfs', 'val']
 
 
+def pct(a, b):
+    return round(a / b, 4) if b else None
+
+
+def poss(b):
+    return b['fg2a'] + b['fg3a'] - b['oreb'] + b['tov'] + 0.44 * b['fta']
+
+
+def possc(d, side):
+    return d[side + '_fga'] - d[side + '_oreb'] + d[side + '_tov'] + 0.44 * d[side + '_fta']
+
+
 def date_key(d):
     dd, mm, rest = d.split('/')
     yy = rest[:4]
@@ -108,6 +121,8 @@ for g in sorted(G, key=lambda x: (date_key(x['date']), x['id'])):
         names.setdefault(slug, nm)
     seq, forced = track(g)
     mom = analyze(g, seq)
+    src = sources(g)
+    glu = [defaultdict(lambda: defaultdict(float)), defaultdict(lambda: defaultdict(float))]  # quintetti della partita
     on = [set(pl['id'] for pl in g['box'][i]['players'] if pl['start']) for i in (0, 1)]
     pm = defaultdict(int)
     last = 0
@@ -122,8 +137,10 @@ for g in sorted(G, key=lambda x: (date_key(x['date']), x['id'])):
             oncourt[(pid, teams[o])]['opp_' + key] += val
         if len(on[side]) == 5:
             lineups[(teams[side], tuple(sorted(on[side])))]['for_' + key] += val
+            glu[side][tuple(sorted(on[side]))]['for_' + key] += val
         if len(on[o]) == 5:
             lineups[(teams[o], tuple(sorted(on[o])))]['opp_' + key] += val
+            glu[o][tuple(sorted(on[o]))]['opp_' + key] += val
 
     for (p, t, side, pid, act, sc), (now, a, b) in zip(g['pbp'], seq):
         dt = now - last
@@ -133,6 +150,7 @@ for g in sorted(G, key=lambda x: (date_key(x['date']), x['id'])):
                     oncourt[(x, teams[i])]['sec'] += dt
                 if len(on[i]) == 5:
                     lineups[(teams[i], tuple(sorted(on[i])))]['sec'] += dt
+                    glu[i][tuple(sorted(on[i]))]['sec'] += dt
             last = now
         # stat events use the lineup BEFORE a substitution on this row
         pts = 0
@@ -173,6 +191,7 @@ for g in sorted(G, key=lambda x: (date_key(x['date']), x['id'])):
             oncourt[(x, teams[i])]['sec'] += end - last
         if len(on[i]) == 5:
             lineups[(teams[i], tuple(sorted(on[i])))]['sec'] += end - last
+            glu[i][tuple(sorted(on[i]))]['sec'] += end - last
 
     for i in (0, 1):
         team, opp = teams[i], teams[1 - i]
@@ -201,19 +220,10 @@ for g in sorted(G, key=lambda x: (date_key(x['date']), x['id'])):
                                  'pts': g['hs'] if i == 0 else g['as'], 'oppPts': g['as'] if i == 0 else g['hs'],
                                  'q': q, 'box': tb, 'oppBox': ob, 'players': plist,
                                  'flow': flow if i == 0 else [[a_, -b_] for a_, b_ in flow],
-                                 'moments': mom[i]})
-
-
-def pct(a, b):
-    return round(a / b, 4) if b else None
-
-
-def poss(b):
-    return b['fg2a'] + b['fg3a'] - b['oreb'] + b['tov'] + 0.44 * b['fta']
-
-
-def possc(d, side):
-    return d[side + '_fga'] - d[side + '_oreb'] + d[side + '_tov'] + 0.44 * d[side + '_fta']
+                                 'moments': mom[i], 'src': src[i], 'oppSrc': src[1 - i],
+                                 'units': sorted(([list(ids), round(d['sec'] / 60, 1), int(d['for_pts']), int(d['opp_pts']),
+                                                   round(possc(d, 'for'), 1), round(possc(d, 'opp'), 1)]
+                                                  for ids, d in glu[i].items() if d['sec'] >= 30), key=lambda u: -u[1])})
 
 
 # ---------- teams ----------
