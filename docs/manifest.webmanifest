@@ -1,7 +1,7 @@
 {
-  "name": "Avellino Basket Data",
-  "short_name": "Avellino",
-  "description": "App non ufficiale di analisi per Avellino in Serie A2: stagione, roster, calendario, rotazioni, scouting avversari e lavagna tattica.",
+  "name": "Timeout · gestione squadra",
+  "short_name": "Timeout",
+  "description": "Timeout: gestione della squadra di Avellino (Serie A2) per staff e allenatori: dati delle partite, avversari, schemi, video, allenamenti e panchina.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
