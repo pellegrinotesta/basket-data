@@ -157,3 +157,8 @@ Oltre a punteggio, andamento, momenti chiave e tabellino, ogni partita mostra:
 - **I quattro fattori** (tiro, palle perse, rimbalzi offensivi, liberi) confrontati con l'avversaria, con la media di Avellino e con quanto l'avversaria concede di solito.
 - **Da dove arrivano i punti**: contropiede, da palle perse, secondi tiri, lunetta, da 2 e da 3, per entrambe le squadre. È una stima ricostruita dalla cronaca (`scripts/detail.py`).
 - **Quintetti della partita**: minuti, punti fatti e subiti e saldo di ogni quintetto usato.
+
+### Pagina iniziale e logo
+All'apertura l'app mostra una pagina iniziale con bilancio, classifica, ultime 5, prossima partita con conto alla rovescia e ultimo risultato; si salta con **Entra** e non ricompare fino alla prossima apertura dell'app.
+
+Il logo ufficiale della squadra non è incluso nel progetto. Se avete il permesso di usarlo, salvatelo come `docs/icons/logo.svg` (o `docs/icons/logo.png`, quadrato, almeno 256×256): l'app lo mostra in intestazione e nella pagina iniziale al posto del pallone.
