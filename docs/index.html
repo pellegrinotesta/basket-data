@@ -710,7 +710,7 @@ const rid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function blankPlay(){return {name:'Nuovo schema',cat:CATS[0],notes:'',def:false,updated:Date.now(),frames:[{note:'Posizioni di partenza',ball:'p1',pos:{p1:[75,95],p2:[22,70],p3:[128,70],p4:[12,10],p5:[138,10]},mv:{}}]}}
 function defPos(pos){const o={};OFF.forEach((k,i)=>{const [x,y]=pos[k];o[DEFN[i]]=[x+(HOOP[0]-x)*.28,y+(HOOP[1]-y)*.28]});return o}
 // ---------- archivio staff: database di Claude, Supabase o browser ----------
-const SBC=window.BD_CONFIG||{};let sb=null,sbUser=null,sbUid,authEmail='',authMsg='',authMode='pw';
+const SBC=window.BD_CONFIG||{};let sb=null,sbUser=null,sbUid,authEmail='',authMsg='',authMode='pw',isAdmin=false,reqSent=false;
 if(SBC.supabaseUrl&&SBC.supabaseKey&&window.supabase){try{sb=window.supabase.createClient(SBC.supabaseUrl,SBC.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}})}catch(e){sb=null}}
 const SD={sessions:{},avail:{},live:{},notes:{},clips:{}};const sdUnsubs=[];let backend='',pendingRender=false;
 const typing=()=>{const a=document.activeElement;return !!a&&a!==document.body&&$('#main').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'};
@@ -754,7 +754,10 @@ async function onSession(session){
   plState='auth';rerender();
   const {data,error}=await sb.rpc('is_staff');
   if(error){plState='error';rerender();return}
-  if(!data){plState='notstaff';rerender();return}
+  if(!data){plState='notstaff';reqSent=false;rerender();
+    try{const {error:e2}=await sb.from('staff_requests').upsert({email:(u.email||'').toLowerCase(),nome:String(u.user_metadata?.nome||'').slice(0,80)},{onConflict:'email',ignoreDuplicates:true});reqSent=!e2}catch(e){}
+    rerender();return}
+  try{const r=await sb.rpc('is_admin');isAdmin=!r.error&&!!r.data}catch(e){isAdmin=false}
   attachStore(sbAdapter());refreshNotes();
 }
 async function initPlays(){
@@ -776,9 +779,10 @@ function sdSave(c,id,delay=500){if(!staffOK())return;const k=c+'/'+id;sdDirty[k]
 function authPanel(){
   const head=`<h1>Area staff</h1>`;
   if(plState==='auth')return `<section>${head}<p class="load">Controllo l'accesso…</p></section>`;
-  if(plState==='notstaff')return `<section>${head}<div class="panel auth"><h3>Accesso non abilitato</h3><p class="sub" style="margin:0">Sei entrato come <b>${esc(sbUser?.email)}</b>, ma questo indirizzo non è nello staff. Chiedi all'amministratore di aggiungerlo, poi ricarica la pagina.</p><div><button class="chip" id="sbOut">Esci</button></div></div></section>`;
+  if(plState==='notstaff')return `<section>${head}<div class="panel auth"><h3>${reqSent?'Richiesta inviata':'Accesso non ancora abilitato'}</h3><p class="sub" style="margin:0">Sei entrato come <b>${esc(sbUser?.email)}</b>. ${reqSent?'L’amministratore vedrà la tua richiesta nell’app: quando ti abilita, ricarica la pagina.':'Questo indirizzo non è nello staff: chiedi all’amministratore di aggiungerlo, poi ricarica la pagina.'}</p><div><button class="chip" id="sbOut">Esci</button></div></div></section>`;
   const sent=plState==='sent';
-  if(authMode==='pw'&&!sent)return `<section>${head}<p class="sub">Schemi, allenamenti, disponibilità e panchina live sono riservati allo staff. Entra con le credenziali che ti ha dato l'amministratore.</p><div class="panel auth"><form id="pwForm"><label class="fl">Email<input id="email" type="email" autocomplete="username" required value="${esc(authEmail)}"></label><label class="fl">Password<input id="pw" type="password" autocomplete="current-password" required></label><button class="btn">Entra</button></form><button type="button" class="chip" id="useCode">Accedi con un codice via email</button>${authMsg?`<p class="note" role="status" style="margin:0">${esc(authMsg)}</p>`:''}</div></section>`;
+  if(authMode==='signup'&&!sent)return `<section>${head}<p class="sub">Crea il tuo account. Dopo la registrazione l’amministratore dello staff deve abilitarti.</p><div class="panel auth"><form id="suForm"><label class="fl">Nome e cognome<input id="suName" autocomplete="name" maxlength="80" required></label><label class="fl">Email<input id="email" type="email" autocomplete="username" required value="${esc(authEmail)}"></label><label class="fl">Password (almeno 8 caratteri)<input id="pw" type="password" autocomplete="new-password" minlength="8" required></label><button class="btn">Crea account</button></form><button type="button" class="chip" id="usePw">Ho già un account: entra</button>${authMsg?`<p class="note" role="status" style="margin:0">${esc(authMsg)}</p>`:''}</div></section>`;
+  if(authMode==='pw'&&!sent)return `<section>${head}<p class="sub">Schemi, allenamenti, disponibilità e panchina live sono riservati allo staff. Entra con le credenziali che ti ha dato l'amministratore.</p><div class="panel auth"><form id="pwForm"><label class="fl">Email<input id="email" type="email" autocomplete="username" required value="${esc(authEmail)}"></label><label class="fl">Password<input id="pw" type="password" autocomplete="current-password" required></label><button class="btn">Entra</button></form><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="chip" id="useSignup">Non hai un account? Registrati</button><button type="button" class="chip" id="useCode">Accedi con un codice via email</button></div>${authMsg?`<p class="note" role="status" style="margin:0">${esc(authMsg)}</p>`:''}</div></section>`;
   return `<section>${head}<p class="sub">Schemi, allenamenti, disponibilità e panchina live sono riservati allo staff. Entra con la tua email: ricevi un codice di accesso.</p><div class="panel auth">${sent
     ?`<form id="codeForm"><label class="fl">Codice ricevuto a <b>${esc(authEmail)}</b><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" required></label><button class="btn">Entra</button><button type="button" class="chip" id="sbBack">Cambia email o richiedi un nuovo codice</button></form><p class="note" style="margin:0">Se la mail contiene un link, puoi anche aprirlo da questo stesso browser.</p>`
     :`<form id="loginForm"><label class="fl">Email<input id="email" type="email" autocomplete="email" required value="${esc(authEmail)}"></label><button class="btn">Invia il codice</button></form><button type="button" class="chip" id="usePw">Accedi con email e password</button>`}${authMsg?`<p class="note" role="status" style="margin:0">${esc(authMsg)}</p>`:''}</div></section>`;
@@ -786,11 +790,30 @@ function authPanel(){
 async function authSubmit(f){
   const btn=f.querySelector('.btn');if(btn)btn.disabled=true;authMsg='';
   try{
-    if(f.id==='pwForm'){authEmail=f.querySelector('#email').value.trim();const {error}=await sb.auth.signInWithPassword({email:authEmail,password:f.querySelector('#pw').value});if(error)throw error}
+    if(f.id==='suForm'){authEmail=f.querySelector('#email').value.trim();const {data,error}=await sb.auth.signUp({email:authEmail,password:f.querySelector('#pw').value,options:{data:{nome:f.querySelector('#suName').value.trim().slice(0,80)},emailRedirectTo:NATIVE?REMOTE:location.origin+location.pathname}});if(error)throw error;
+      if(!data.session){authMode='pw';authMsg='Account creato. Se ricevi un’email di conferma aprila, poi entra con email e password.'}}
+    else if(f.id==='pwForm'){authEmail=f.querySelector('#email').value.trim();const {error}=await sb.auth.signInWithPassword({email:authEmail,password:f.querySelector('#pw').value});if(error)throw error}
     else if(f.id==='loginForm'){authEmail=f.querySelector('#email').value.trim();const {error}=await sb.auth.signInWithOtp({email:authEmail,options:{emailRedirectTo:NATIVE?REMOTE:location.origin+location.pathname,shouldCreateUser:true}});if(error)throw error;plState='sent';authMsg='Email inviata: controlla anche lo spam.'}
     else{const {error}=await sb.auth.verifyOtp({email:authEmail,token:f.querySelector('#otp').value.trim(),type:'email'});if(error)throw error}
-  }catch(e){authMsg=(e?.status===429||/rate|seconds/i.test(e?.message||''))?'Troppi tentativi: aspetta un minuto e riprova.':f.id==='pwForm'?'Email o password non corrette.':f.id==='codeForm'?'Codice non valido o scaduto: richiedine uno nuovo.':'Invio non riuscito: '+(e?.message||'riprova tra poco.')}
+  }catch(e){authMsg=(e?.status===429||/rate|seconds/i.test(e?.message||''))?'Troppi tentativi: aspetta un minuto e riprova.':f.id==='suForm'?(/already|registered|exists/i.test(e?.message||'')?'Esiste già un account con questa email: entra con la password.':/password/i.test(e?.message||'')?'Password troppo debole: usane una più lunga.':'Registrazione non riuscita: '+(e?.message||'riprova tra poco.')):f.id==='pwForm'?(/confirm/i.test(e?.message||'')?'Account non ancora confermato: l’amministratore deve confermarlo in Supabase.':'Email o password non corrette.'):f.id==='codeForm'?'Codice non valido o scaduto: richiedine uno nuovo.':'Invio non riuscito: '+(e?.message||'riprova tra poco.')}
   if(btn)btn.disabled=false;rerender();
+}
+
+// ---------- amministrazione dello staff (solo per gli amministratori) ----------
+async function openAdmin(msg){
+  let req=[],st=[];
+  try{const a=await sb.from('staff_requests').select('email,nome,created_at').order('created_at');if(!a.error)req=a.data||[];const b=await sb.from('staff').select('email,nome,admin').order('nome');if(!b.error)st=b.data||[]}catch(e){}
+  const me=(sbUser?.email||'').toLowerCase();
+  const body=`${msg?`<p class="note" role="status">${esc(msg)}</p>`:''}<div class="panel"><h3>Richieste di accesso</h3>${req.length?req.map(r=>`<div class="unr"><div class="unn"><b>${esc(r.nome||'Senza nome')}</b><br><span class="sub" style="margin:0">${esc(r.email)}</span></div><div style="display:flex;gap:6px"><button class="mini-b on p" data-appr="${esc(r.email)}" data-nome="${esc(r.nome||'')}">Abilita</button><button class="mini-b" data-rej="${esc(r.email)}">Rifiuta</button></div></div>`).join(''):'<p class="sub" style="margin:0">Nessuna richiesta in attesa.</p>'}</div>
+   <div class="panel" style="margin-top:14px"><h3>Staff abilitato</h3>${st.map(r=>`<div class="unr"><div class="unn"><b>${esc(r.nome||'Senza nome')}</b>${r.admin?' · amministratore':''}<br><span class="sub" style="margin:0">${esc(r.email)}</span></div>${(r.email||'').toLowerCase()===me?'<span class="sub" style="margin:0">tu</span>':`<button class="mini-b" data-rm="${esc(r.email)}">Rimuovi</button>`}</div>`).join('')}</div>
+   <p class="note">Chi si registra dall’app compare qui. Abilitandolo vede e modifica schemi, allenamenti, disponibilità e panchina.</p>`;
+  openSheet('<div class="jn" style="font-size:40px">T</div><div><h2>Gestisci lo staff</h2><p>Richieste di accesso e persone abilitate</p></div>',body);
+  $('#sheetIn').querySelectorAll('[data-appr],[data-rej],[data-rm]').forEach(b=>b.onclick=async()=>{b.disabled=true;let m='';
+    try{if(b.dataset.appr){const e=b.dataset.appr;const r1=await sb.from('staff').insert({email:e,nome:b.dataset.nome||null});if(r1.error&&r1.error.code!=='23505')throw r1.error;await sb.from('staff_requests').delete().eq('email',e);m=`${e} è ora nello staff.`}
+      else if(b.dataset.rej){const r=await sb.from('staff_requests').delete().eq('email',b.dataset.rej);if(r.error)throw r.error;m='Richiesta rifiutata.'}
+      else{const r=await sb.from('staff').delete().eq('email',b.dataset.rm);if(r.error)throw r.error;m=`${b.dataset.rm} non fa più parte dello staff.`}}
+    catch(e){m='Operazione non riuscita: '+(e?.message||'riprova.')}
+    openAdmin(m)});
 }
 async function importLocal(btn){
   const lp=localPlays(),ids=Object.keys(lp);if(!ids.length||!plDb)return;btn.disabled=true;btn.textContent='Carico…';
@@ -803,6 +826,8 @@ function authClick(e){
   if(t.closest('#sbBack')){plState='login';authMsg='';rerender();return true}
   if(t.closest('#useCode')){authMode='code';authMsg='';rerender();return true}
   if(t.closest('#usePw')){authMode='pw';authMsg='';rerender();return true}
+  if(t.closest('#useSignup')){authMode='signup';authMsg='';rerender();return true}
+  if(t.closest('#sbAdmin')){openAdmin();return true}
   const im=t.closest('#importLocal');if(im){importLocal(im);return true}
   return false;
 }
@@ -982,7 +1007,7 @@ const ymd2iso=d=>`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
 const fmtISO=s=>{const d=isoDate(s);return `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()+1]}`};
 const staffNote=()=>staffSec==='schemi'?'':plState==='local'?'<p class="note">Senza collegamento al database i dati dello staff restano in questo browser: su un altro dispositivo non li ritrovi.</p>':plState==='readonly'?'<p class="note">Hai accesso in sola lettura.</p>':plState==='error'?'<p class="note">Il database non è raggiungibile in questo momento.</p>':'';
 function staffHead(){
-  const acct=sb&&sbUser?`<p class="note" style="margin-top:4px">Entrato come <b>${esc(sbUser.email)}</b> · dati condivisi con lo staff · <button class="linkbtn" id="sbOut">Esci</button></p>`:'';
+  const acct=sb&&sbUser?`<p class="note" style="margin-top:4px">Entrato come <b>${esc(sbUser.email)}</b> · dati condivisi con lo staff ${isAdmin?' · <button class="linkbtn" id="sbAdmin">Gestisci lo staff</button>':''} · <button class="linkbtn" id="sbOut">Esci</button></p>`:'';
   return `<section><h1>Area staff</h1>${acct}<div class="seg" role="tablist">${SECS.map(([k,l])=>`<button role="tab" aria-selected="${k===staffSec}" class="${k===staffSec?'on':''}" data-sec="${k}">${l}</button>`).join('')}</div>${staffNote()}<p class="note" id="sdMsg" role="status">${esc(sdMsg)}</p></section>`;
 }
 const roster=()=>[...avp()].sort((a,b)=>(+a.num||99)-(+b.num||99));
@@ -1291,7 +1316,7 @@ function render(){
   if(vidPl&&!(tab==='schemi'&&staffSec==='video'&&vidSel&&!edit))vidDestroy();
   syncPip();
 }
-$('#main').addEventListener('submit',e=>{const f=e.target;if(f.id==='loginForm'||f.id==='codeForm'||f.id==='pwForm'){e.preventDefault();authSubmit(f)}});
+$('#main').addEventListener('submit',e=>{const f=e.target;if(f.id==='loginForm'||f.id==='codeForm'||f.id==='pwForm'||f.id==='suForm'){e.preventDefault();authSubmit(f)}});
 $('#main').addEventListener('click',e=>{
   if(tab==='schemi'){if(authClick(e))return;if(!edit&&staffClick(e))return;if(editorClick(e))return;const pc=e.target.closest('[data-play]');if(pc){openPlay(pc.dataset.play);return}const cf=e.target.closest('[data-cat]');if(cf){catF=cf.dataset.cat;render()}return}
   const t=e.target;

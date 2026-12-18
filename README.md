@@ -162,3 +162,9 @@ Oltre a punteggio, andamento, momenti chiave e tabellino, ogni partita mostra:
 All'apertura l'app mostra una pagina iniziale con bilancio, classifica, ultime 5, prossima partita con conto alla rovescia e ultimo risultato; si salta con **Entra** e non ricompare fino alla prossima apertura dell'app.
 
 Il logo dell'app è la T di **Timeout** (`docs/icons/timeout.svg`); le icone si rigenerano con lo script delle icone. Lo stemma ufficiale della squadra non è incluso: se avete il permesso di usarlo, salvatelo come `docs/icons/logo.svg` (o `logo.png`, quadrato, almeno 256×256) e compare nella pagina iniziale accanto al bilancio.
+
+### Registrazione e gestione dello staff
+- Chi apre l'area staff può registrarsi con nome, email e password. Dopo la registrazione lascia una richiesta di accesso.
+- Gli amministratori (colonna `admin` della tabella `staff`) vedono **Gestisci lo staff** e da lì abilitano o rifiutano le richieste e rimuovono le persone.
+- Il primo amministratore si imposta una volta dal SQL Editor: `update public.staff set admin = true where lower(email) = 'tua-email';`
+- In Supabase, *Authentication → Sign In / Providers → Email*: con **Confirm email** spento la registrazione non richiede email; acceso, serve un server SMTP configurato.
