@@ -10,7 +10,7 @@ create table if not exists public.staff (
   added_at timestamptz not null default now()
 );
 alter table public.staff enable row level security;
--- nessuna policy: dal sito nessuno può leggere o modificare l'elenco dello staff
+-- chi legge e modifica l'elenco: vedi la sezione "Registrazione e amministratori" in fondo
 
 create or replace function public.is_staff() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -107,3 +107,46 @@ on conflict (email) do nothing;
 --   insert into public.staff (email, nome) values ('allenatore@esempio.it', 'Nome');
 -- per toglierlo:
 --   delete from public.staff where email = 'allenatore@esempio.it';
+
+-- Registrazione e amministratori
+-- Chi si registra dall'app lascia una richiesta; un amministratore la approva dall'app (Staff → Gestisci lo staff).
+alter table public.staff add column if not exists admin boolean not null default false;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.staff
+    where admin and lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+drop policy if exists "staff vede lo staff" on public.staff;
+drop policy if exists "admin aggiunge" on public.staff;
+drop policy if exists "admin modifica" on public.staff;
+drop policy if exists "admin rimuove" on public.staff;
+create policy "staff vede lo staff" on public.staff for select to authenticated using (public.is_staff());
+create policy "admin aggiunge" on public.staff for insert to authenticated with check (public.is_admin());
+create policy "admin modifica" on public.staff for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "admin rimuove" on public.staff for delete to authenticated
+  using (public.is_admin() and lower(email) <> lower(coalesce(auth.jwt() ->> 'email', '')));
+
+create table if not exists public.staff_requests (
+  email      text primary key check (char_length(email) <= 254),
+  nome       text check (char_length(nome) <= 80),
+  created_at timestamptz not null default now()
+);
+alter table public.staff_requests enable row level security;
+drop policy if exists "richiesta propria" on public.staff_requests;
+drop policy if exists "vede richieste" on public.staff_requests;
+drop policy if exists "chiude richieste" on public.staff_requests;
+create policy "richiesta propria" on public.staff_requests for insert to authenticated
+  with check (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+create policy "vede richieste" on public.staff_requests for select to authenticated
+  using (public.is_admin() or lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+create policy "chiude richieste" on public.staff_requests for delete to authenticated
+  using (public.is_admin() or lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+
+-- Il primo amministratore: sostituisci l'email con la tua
+-- update public.staff set admin = true where lower(email) = 'tua-email@esempio.it';
