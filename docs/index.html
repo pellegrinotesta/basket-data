@@ -710,7 +710,7 @@ const rid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function blankPlay(){return {name:'Nuovo schema',cat:CATS[0],notes:'',def:false,updated:Date.now(),frames:[{note:'Posizioni di partenza',ball:'p1',pos:{p1:[75,95],p2:[22,70],p3:[128,70],p4:[12,10],p5:[138,10]},mv:{}}]}}
 function defPos(pos){const o={};OFF.forEach((k,i)=>{const [x,y]=pos[k];o[DEFN[i]]=[x+(HOOP[0]-x)*.28,y+(HOOP[1]-y)*.28]});return o}
 // ---------- archivio staff: database di Claude, Supabase o browser ----------
-const SBC=window.BD_CONFIG||{};let sb=null,sbUser=null,sbUid,authEmail='',authMsg='';
+const SBC=window.BD_CONFIG||{};let sb=null,sbUser=null,sbUid,authEmail='',authMsg='',authMode='pw';
 if(SBC.supabaseUrl&&SBC.supabaseKey&&window.supabase){try{sb=window.supabase.createClient(SBC.supabaseUrl,SBC.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}})}catch(e){sb=null}}
 const SD={sessions:{},avail:{},live:{},notes:{},clips:{}};const sdUnsubs=[];let backend='',pendingRender=false;
 const typing=()=>{const a=document.activeElement;return !!a&&a!==document.body&&$('#main').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'};
@@ -778,16 +778,18 @@ function authPanel(){
   if(plState==='auth')return `<section>${head}<p class="load">Controllo l'accesso…</p></section>`;
   if(plState==='notstaff')return `<section>${head}<div class="panel auth"><h3>Accesso non abilitato</h3><p class="sub" style="margin:0">Sei entrato come <b>${esc(sbUser?.email)}</b>, ma questo indirizzo non è nello staff. Chiedi all'amministratore di aggiungerlo, poi ricarica la pagina.</p><div><button class="chip" id="sbOut">Esci</button></div></div></section>`;
   const sent=plState==='sent';
-  return `<section>${head}<p class="sub">Schemi, allenamenti, disponibilità e panchina live sono riservati allo staff. Entra con la tua email: ricevi un codice di accesso, senza password.</p><div class="panel auth">${sent
+  if(authMode==='pw'&&!sent)return `<section>${head}<p class="sub">Schemi, allenamenti, disponibilità e panchina live sono riservati allo staff. Entra con le credenziali che ti ha dato l'amministratore.</p><div class="panel auth"><form id="pwForm"><label class="fl">Email<input id="email" type="email" autocomplete="username" required value="${esc(authEmail)}"></label><label class="fl">Password<input id="pw" type="password" autocomplete="current-password" required></label><button class="btn">Entra</button></form><button type="button" class="chip" id="useCode">Accedi con un codice via email</button>${authMsg?`<p class="note" role="status" style="margin:0">${esc(authMsg)}</p>`:''}</div></section>`;
+  return `<section>${head}<p class="sub">Schemi, allenamenti, disponibilità e panchina live sono riservati allo staff. Entra con la tua email: ricevi un codice di accesso.</p><div class="panel auth">${sent
     ?`<form id="codeForm"><label class="fl">Codice ricevuto a <b>${esc(authEmail)}</b><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" required></label><button class="btn">Entra</button><button type="button" class="chip" id="sbBack">Cambia email o richiedi un nuovo codice</button></form><p class="note" style="margin:0">Se la mail contiene un link, puoi anche aprirlo da questo stesso browser.</p>`
-    :`<form id="loginForm"><label class="fl">Email<input id="email" type="email" autocomplete="email" required value="${esc(authEmail)}"></label><button class="btn">Invia il codice</button></form>`}${authMsg?`<p class="note" role="status" style="margin:0">${esc(authMsg)}</p>`:''}</div></section>`;
+    :`<form id="loginForm"><label class="fl">Email<input id="email" type="email" autocomplete="email" required value="${esc(authEmail)}"></label><button class="btn">Invia il codice</button></form><button type="button" class="chip" id="usePw">Accedi con email e password</button>`}${authMsg?`<p class="note" role="status" style="margin:0">${esc(authMsg)}</p>`:''}</div></section>`;
 }
 async function authSubmit(f){
   const btn=f.querySelector('.btn');if(btn)btn.disabled=true;authMsg='';
   try{
-    if(f.id==='loginForm'){authEmail=f.querySelector('#email').value.trim();const {error}=await sb.auth.signInWithOtp({email:authEmail,options:{emailRedirectTo:NATIVE?REMOTE:location.origin+location.pathname,shouldCreateUser:true}});if(error)throw error;plState='sent';authMsg='Email inviata: controlla anche lo spam.'}
+    if(f.id==='pwForm'){authEmail=f.querySelector('#email').value.trim();const {error}=await sb.auth.signInWithPassword({email:authEmail,password:f.querySelector('#pw').value});if(error)throw error}
+    else if(f.id==='loginForm'){authEmail=f.querySelector('#email').value.trim();const {error}=await sb.auth.signInWithOtp({email:authEmail,options:{emailRedirectTo:NATIVE?REMOTE:location.origin+location.pathname,shouldCreateUser:true}});if(error)throw error;plState='sent';authMsg='Email inviata: controlla anche lo spam.'}
     else{const {error}=await sb.auth.verifyOtp({email:authEmail,token:f.querySelector('#otp').value.trim(),type:'email'});if(error)throw error}
-  }catch(e){authMsg=(e?.status===429||/rate|seconds/i.test(e?.message||''))?'Troppi tentativi: aspetta un minuto e riprova.':f.id==='codeForm'?'Codice non valido o scaduto: richiedine uno nuovo.':'Invio non riuscito: '+(e?.message||'riprova tra poco.')}
+  }catch(e){authMsg=(e?.status===429||/rate|seconds/i.test(e?.message||''))?'Troppi tentativi: aspetta un minuto e riprova.':f.id==='pwForm'?'Email o password non corrette.':f.id==='codeForm'?'Codice non valido o scaduto: richiedine uno nuovo.':'Invio non riuscito: '+(e?.message||'riprova tra poco.')}
   if(btn)btn.disabled=false;rerender();
 }
 async function importLocal(btn){
@@ -799,6 +801,8 @@ function authClick(e){
   const t=e.target;
   if(t.closest('#sbOut')){clearTimeout(saveT);edit=null;sb&&sb.auth.signOut();return true}
   if(t.closest('#sbBack')){plState='login';authMsg='';rerender();return true}
+  if(t.closest('#useCode')){authMode='code';authMsg='';rerender();return true}
+  if(t.closest('#usePw')){authMode='pw';authMsg='';rerender();return true}
   const im=t.closest('#importLocal');if(im){importLocal(im);return true}
   return false;
 }
@@ -1287,7 +1291,7 @@ function render(){
   if(vidPl&&!(tab==='schemi'&&staffSec==='video'&&vidSel&&!edit))vidDestroy();
   syncPip();
 }
-$('#main').addEventListener('submit',e=>{const f=e.target;if(f.id==='loginForm'||f.id==='codeForm'){e.preventDefault();authSubmit(f)}});
+$('#main').addEventListener('submit',e=>{const f=e.target;if(f.id==='loginForm'||f.id==='codeForm'||f.id==='pwForm'){e.preventDefault();authSubmit(f)}});
 $('#main').addEventListener('click',e=>{
   if(tab==='schemi'){if(authClick(e))return;if(!edit&&staffClick(e))return;if(editorClick(e))return;const pc=e.target.closest('[data-play]');if(pc){openPlay(pc.dataset.play);return}const cf=e.target.closest('[data-cat]');if(cf){catF=cf.dataset.cat;render()}return}
   const t=e.target;
