@@ -841,7 +841,7 @@ async function doSave(){
   if(!edit||!plDb)return;if(saving){clearTimeout(saveT);saveT=setTimeout(doSave,400);return}
   saving=true;const id=edit.id,body=clone(edit.p);
   try{await plDb.collection('plays').doc(id).set(body);setSaveMsg(backend==='local'?'Salvato in questo browser':'Salvato')}
-  catch(e){if(e&&e.code==='invalid_argument'){plState='readonly';setSaveMsg('Non hai i permessi per salvare: chiedi l\'accesso come collaboratore')}else if(e&&e.code==='quota_exceeded'){setSaveMsg('Spazio esaurito: elimina qualche schema')}else setSaveMsg('Salvataggio non riuscito, riprova tra poco')}
+  catch(e){if(e&&e.code==='invalid_argument'){plState='readonly';setSaveMsg('Non hai i permessi per salvare'+(e.message?' ('+String(e.message).slice(0,120)+')':'')+': chiedi all\'amministratore')}else if(e&&e.code==='quota_exceeded'){setSaveMsg('Spazio esaurito: elimina qualche schema')}else setSaveMsg('Salvataggio non riuscito, riprova tra poco')}
   saving=false;
 }
 function saveLocal(){return true}

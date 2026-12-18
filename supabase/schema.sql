@@ -150,3 +150,8 @@ create policy "chiude richieste" on public.staff_requests for delete to authenti
 
 -- Il primo amministratore: sostituisci l'email con la tua
 -- update public.staff set admin = true where lower(email) = 'tua-email@esempio.it';
+
+-- Permessi sulle tabelle per gli utenti entrati (le regole qui sopra decidono comunque chi vede e modifica cosa).
+-- Nei progetti Supabase più recenti le tabelle create da SQL non hanno questi permessi in automatico.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.plays, public.staff_docs, public.staff, public.staff_requests to authenticated;
