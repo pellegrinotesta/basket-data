@@ -1343,13 +1343,23 @@ function probeLogo(){const tryOne=src=>new Promise(r=>{const im=new Image();im.o
   (async()=>{for(const src of ['icons/logo.svg','icons/logo.png']){const ok=await tryOne(src);if(ok){LOGO=ok;document.querySelectorAll('[data-crest]').forEach(el=>{el.innerHTML=`<img src="${LOGO}" alt="">`;el.hidden=false});return}}})()}
 
 // ---------- il "ciuff" della retina: sintetizzato al momento, nessun file audio ----------
-let actx=null;
+let actx=null,swishRec=null;
+// un file vero, se c'è: docs/sounds/retina.mp3 (o .m4a). Senza file si usa il suono sintetizzato.
+const swishFile=(async()=>{for(const f of ['sounds/retina.mp3','sounds/retina.m4a']){try{const r=await fetch(f);if(r.ok&&/audio|octet/.test(r.headers.get('content-type')||'audio'))return await r.arrayBuffer()}catch(e){}}return null})();
 const soundOn=()=>{try{return localStorage.getItem('bd-sound')!=='0'}catch(e){return true}};
 function swish(){
   if(!soundOn())return;
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     actx=actx||new AC();if(actx.state==='suspended')actx.resume();
+    if(swishRec){const s=actx.createBufferSource();s.buffer=swishRec;s.connect(actx.destination);s.start();return}
+    if(swishRec===null){swishRec=false;const ctx=actx;swishFile.then(ab=>ab&&ctx.decodeAudioData(ab.slice(0))).then(b=>{if(b){swishRec=b;const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start()}else synth()}).catch(()=>synth());return}
+    synth();
+  }catch(e){}
+}
+function synth(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;actx=actx||new AC();
     const t0=actx.currentTime+0.02,sr=actx.sampleRate,len=Math.floor(sr*0.7);
     const buf=actx.createBuffer(1,len,sr),d=buf.getChannelData(0);
     let seed=7;for(let i=0;i<len;i++){seed=(seed*16807)%2147483647;d[i]=seed/1073741823.5-1}
