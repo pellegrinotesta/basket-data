@@ -1,4 +1,0 @@
-Suono della retina all'ingresso nell'app.
-
-Metti qui un file chiamato retina.mp3 (oppure retina.m4a): l'app lo usa al posto del suono sintetizzato.
-Usa solo registrazioni con licenza libera (per esempio CC0) o tue. Durata consigliata: meno di 1 secondo, peso sotto i 100 KB.
