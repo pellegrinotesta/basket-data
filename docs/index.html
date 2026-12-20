@@ -329,6 +329,8 @@ select.rpe{min-height:36px;padding:4px 6px;font-size:15px}
 @keyframes lRise{from{opacity:0;transform:translateY(40px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes lSweep{0%{opacity:0;transform:translateX(-120%)}20%{opacity:1}100%{opacity:0;transform:translateX(120%)}}
 @media(prefers-reduced-motion:reduce){.landing{transition:none}}
+.fscore{display:flex;align-items:baseline;justify-content:center;gap:14px;margin:14px 0 4px;font-size:16px;font-weight:600}.fscore b{font:800 44px/1 Archivo,system-ui,sans-serif;font-stretch:70%}.fscore i{font-style:normal;color:var(--mut)}
+.ro .bgrid button,.ro .bench-top button{pointer-events:none}.ro .bench-top .crow,.ro .bpf .mini-b,.ro .frow .mini-b{display:none}
 .mo{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--rule)}
 .mo:last-child{border-bottom:0}
 .mo .n{font-weight:700}.mo .m{font-size:13px;color:var(--mut)}
@@ -1081,8 +1083,8 @@ function liveSec(L0,p){let s=L0.sec[p]||0;if(L0.run&&L0.on.includes(p))s+=Math.m
 const gclock=s=>{s=Math.ceil(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const playedSec=L0=>{let t=0;for(let q=1;q<L0.q;q++)t+=qLen(q);return t+qLen(L0.q)-liveClock(L0)};
 function toLeft(L0,side){const used=L0.to[side]||[];const q=L0.q;if(q<=2)return 2-used.filter(x=>x<=2).length;if(q<=4)return 3-used.filter(x=>x>=3&&x<=4).length;return 1-used.filter(x=>x===q).length}
-function vBench(){
-  const id=liveId(),c=T.calendar.find(x=>x.date===id),L0=liveState(),opp=c?city(oppOf(c)):'Avversari';
+function vBenchCore(L0,ro){
+  const id=liveId(),c=T.calendar.find(x=>x.date===id),opp=ro&&L0.oppName?L0.oppName:c?city(oppOf(c)):'Avversari';
   const sel=`<select id="benchSel" aria-label="Partita">${liveGameList().map(x=>`<option value="${esc(x.date)}" ${x.date===id?'selected':''}>${esc(fmtD(x.date))} · ${x.home===AV?'vs':'@'} ${esc(city(oppOf(x)))}${x.res?' (giocata)':''}</option>`).join('')}</select>`;
   if(!L0)return `<section class="s" style="padding-top:8px"><h2 style="margin:0">Panchina live</h2><p class="sub">Falli, timeout, minuti in campo e riposo di ogni giocatore durante la partita. Si usa dal telefono a bordo campo; con il database collegato, chiunque dello staff la apra vede lo stesso stato.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${sel}<button class="btn" id="benchStart">Inizia la partita</button></div></section>`;
   const tc=liveClock(L0),ps=playedSec(L0),pl=roster();
@@ -1091,16 +1093,104 @@ function vBench(){
     return `<div class="bp ${on?'on':''} ${pf>=5?'out':''} ${st==='fuori'?'dim':''}"><button class="bpm" data-on="${esc(p.id)}" aria-pressed="${on}"><b class="jn2">${esc(p.num??'')}</b><span class="bpn">${esc(short(p.id))}</span><span class="bpt" data-lmin="${esc(p.id)}">${gclock(liveSec(L0,p.id))}</span><span class="bps">${on?'in campo':pf>=5?'fuori per falli':rest!=null?'riposa da <span data-lrest="'+esc(p.id)+'">'+gclock(rest)+'</span>':'in panchina'}</span></button>
      <div class="bpf"><span class="pfd">${[1,2,3,4,5].map(i=>`<i class="${i<=pf?(pf>=4?'hot':'f'):''}"></i>`).join('')}</span><button class="mini-b" data-pf="${esc(p.id)}" data-v="-1" aria-label="Togli fallo">−</button><button class="mini-b" data-pf="${esc(p.id)}" data-v="1" aria-label="Aggiungi fallo">+F</button></div></div>`};
   const onN=L0.on.length;
-  return `<section class="s" style="padding-top:8px"><div class="pagehd"><div><h2 style="margin:0">Panchina live</h2><p class="sub">${esc(c?fmtDL(c.date):'')} · ${c&&c.home===AV?'vs':'@'} ${esc(opp)}</p></div>${sel}</div>
-  <div class="bench-top"><div class="clockbox"><div class="qsel">${[1,2,3,4,5,6].map(q=>`<button class="mini-b ${L0.q===q?'on p':''}" data-q="${q}">${q<=4?q+'°':'S'+(q-4)}</button>`).join('')}</div><div class="bclock" data-lclock>${gclock(tc)}</div><div class="crow"><button class="btn ${L0.run?'stop':''}" id="clk">${L0.run?'Ferma':'Avvia'} il cronometro</button><button class="mini-b" data-adj="-10">−10″</button><button class="mini-b" data-adj="10">+10″</button></div></div>
+  const sc=ro&&L0.score?`<div class="fscore"><span>Avellino</span><b class="num">${L0.score.us}</b><i>–</i><b class="num">${L0.score.them}</b><span>${esc(opp)}</span></div>`:'';
+  return `<section class="s ${ro?'ro':''}" style="padding-top:8px"><div class="pagehd"><div><h2 style="margin:0">Panchina live</h2><p class="sub">${L0.demo?'Partita di prova · @ Pistoia, 16 dicembre':`${esc(c?fmtDL(c.date):'')} · ${c&&c.home===AV?'vs':'@'} ${esc(opp)}`}</p></div>${L0.demo?'':sel}</div>
+  ${sc}<div class="bench-top"><div class="clockbox"><div class="qsel">${[1,2,3,4,5,6].map(q=>`<button class="mini-b ${L0.q===q?'on p':''}" data-q="${q}">${q<=4?q+'°':'S'+(q-4)}</button>`).join('')}</div><div class="bclock" data-lclock>${gclock(tc)}</div><div class="crow"><button class="btn ${L0.run?'stop':''}" id="clk">${L0.run?'Ferma':'Avvia'} il cronometro</button><button class="mini-b" data-adj="-10">−10″</button><button class="mini-b" data-adj="10">+10″</button></div></div>
    <div class="fbox"><div class="fcol"><span class="lab">Falli di squadra ${L0.q<=4?L0.q+'° quarto':'supplementare'}</span><div class="frow"><b>Avellino</b><button class="mini-b" data-tf="us" data-v="-1">−</button><span class="fnum ${ft.us>=4?'bonus':''}">${ft.us}</span><button class="mini-b" data-tf="us" data-v="1">+</button></div><div class="frow"><b>${esc(opp)}</b><button class="mini-b" data-tf="them" data-v="-1">−</button><span class="fnum ${ft.them>=4?'bonus':''}">${ft.them}</span><button class="mini-b" data-tf="them" data-v="1">+</button></div><span class="lab">${ft.us>=4?'Avellino in bonus: dal prossimo fallo tiri liberi per loro. ':''}${ft.them>=4?esc(opp)+' in bonus: dal prossimo fallo tiri liberi per noi.':''}</span></div>
    <div class="fcol"><span class="lab">Timeout rimasti ${L0.q<=2?'nel 1° tempo':L0.q<=4?'nel 2° tempo':'nel supplementare'}</span><div class="frow"><b>Avellino</b><span class="fnum">${toLeft(L0,'us')}</span><button class="mini-b" data-to="us" ${toLeft(L0,'us')<=0?'disabled':''}>Chiama</button><button class="mini-b" data-tou="us" aria-label="Annulla timeout">↺</button></div><div class="frow"><b>${esc(opp)}</b><span class="fnum">${toLeft(L0,'them')}</span><button class="mini-b" data-to="them" ${toLeft(L0,'them')<=0?'disabled':''}>Chiama</button><button class="mini-b" data-tou="them" aria-label="Annulla timeout">↺</button></div>${L0.q===4?'<span class="lab">Negli ultimi 2 minuti del 4° quarto se ne possono chiamare al massimo 2.</span>':''}</div></div></div>
-  <p class="sub" style="margin:14px 0 8px">Tocca un giocatore per metterlo in campo o in panchina: <b>${onN}/5 in campo</b>${onN>5?' (troppi!)':''}.</p>
+  <p class="sub" style="margin:14px 0 8px">${ro?'Compilata dal flusso dati':'Tocca un giocatore per metterlo in campo o in panchina'}: <b>${onN}/5 in campo</b>${onN>5?' (troppi!)':''}.</p>
   <div class="bgrid">${pl.map(card).join('')}</div>
-  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="chip" id="nextQ">Fine ${L0.q<=4?L0.q+'° quarto':'supplementare'}</button><button class="chip ${benchReset?'danger':''}" id="benchReset">${benchReset?'Conferma: azzera tutto':'Azzera la partita'}</button></div>
-  <p class="note">Il cronometro è quello della panchina: avvialo e fermalo insieme a quello ufficiale. I minuti si contano solo a cronometro avviato. Se due persone modificano nello stesso istante, vale l'ultima modifica.</p></section>`;
+  ${ro?'':`<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="chip" id="nextQ">Fine ${L0.q<=4?L0.q+'° quarto':'supplementare'}</button><button class="chip ${benchReset?'danger':''}" id="benchReset">${benchReset?'Conferma: azzera tutto':'Azzera la partita'}</button></div>`}
+  ${ro?'<p class="note">Cronometro, falli, timeout e cambi arrivano dal flusso dati e non si modificano a mano. Per correggere qualcosa usa “Continua a mano da qui”.</p>':''}<p class="note" ${ro?'hidden':''}>Il cronometro è quello della panchina: avvialo e fermalo insieme a quello ufficiale. I minuti si contano solo a cronometro avviato. Se due persone modificano nello stesso istante, vale l'ultima modifica.</p></section>`;
 }
-setInterval(()=>{if(tab!=='schemi'||staffSec!=='panchina')return;const L0=liveState();if(!L0||!L0.run)return;
+
+// ---------- panchina collegata a un flusso dati (ufficiale o di prova) ----------
+// Formati: FIBA LiveStats (data.json con tm e pbp) oppure il formato Timeout descritto nel README.
+// Con "Passa da Supabase" la richiesta va alla funzione live-feed, che tiene le credenziali della licenza fuori dall'app.
+const FEED_DEF={src:'manual',fmt:'fiba',url:'',viaSb:false};
+const FEED_SPEED=12;
+let feed={raw:null,sig:'',at:0,err:'',busy:false,demoT0:null};
+const feedCfg=()=>({...FEED_DEF,...(SD.live._feed||{})});
+const feedOn=()=>feedCfg().src!=='manual';
+const clkS=v=>{const m=String(v??'').match(/^(\d+):(\d+)/);return m?+m[1]*60+ +m[2]:0};
+const numKey=v=>String(v??'').trim().replace(/^0+(?=\d)/,'');
+function saveFeedCfg(p){const prev=feedCfg();SD.live._feed={...prev,...p,updated:Date.now()};sdSave('live','_feed',0);
+  if(p.src||p.url!==undefined||p.fmt||p.viaSb!==undefined){feed={raw:null,sig:'',at:0,err:'',busy:false,demoT0:p.src==='demo'?Date.now():feed.demoT0}}
+  render();feedTick(true)}
+async function feedFetch(c){
+  if(c.src==='demo')return feed.raw||await getJSON('data/feed-demo.json');
+  const u=String(c.url||'').trim();if(!u)throw new Error(c.viaSb?'Manca l’ID della partita nel flusso.':'Manca l’indirizzo del flusso.');
+  if(c.viaSb){if(!sb)throw new Error('Supabase non è collegato.');const {data,error}=await sb.functions.invoke('live-feed',{body:{game:u}});if(error)throw new Error(error.message||'Funzione live-feed non raggiungibile.');return typeof data==='string'?JSON.parse(data):data}
+  if(!/^https:\/\//.test(u))throw new Error('L’indirizzo deve iniziare con https://');
+  const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('Il flusso ha risposto '+r.status+'.');return await r.json();
+}
+function rosterMatch(num,name){const R=roster(),n=numKey(num);let m=n!==''?R.find(x=>numKey(x.num)===n):null;
+  if(!m&&name){const f=String(name).toLowerCase().trim();if(f)m=R.find(x=>x.name.toLowerCase().includes(f))}return m?m.id:null}
+function normFiba(d){
+  const tms=d&&d.tm||{},keys=Object.keys(tms);if(!keys.length)throw new Error('Il flusso non contiene le squadre (tm): formato non riconosciuto.');
+  const av=city(AV).toLowerCase(),us=keys.find(k=>String(tms[k].name||tms[k].shortName||'').toLowerCase().includes(av))||'1',them=keys.find(k=>k!==us)||'2';
+  const pl=tms[us].pl||{},pid=pno=>{const p=pl[String(pno)];return p?rosterMatch(p.shirtNumber,p.familyName||p.name):null};
+  const ev=(Array.isArray(d.pbp)?d.pbp.slice():[]).sort((a,b)=>(+a.actionNumber||0)-(+b.actionNumber||0)).map(a=>{const side=String(a.tno)===us?'us':'them',t=String(a.actionType||'').toLowerCase(),st=String(a.subType||'').toLowerCase();
+    const type=t==='substitution'?(st==='in'?'in':st==='out'?'out':''):t==='foul'&&!/technical/.test(st)?'foul':t==='timeout'?'timeout':'';
+    const s=a.s1!=null?{us:+(us==='1'?a.s1:a.s2)||0,them:+(us==='1'?a.s2:a.s1)||0}:null;
+    return {q:+a.period||1,rem:clkS(a.gt),side,type,pid:side==='us'?pid(a.pno):null,s}}).filter(e=>e.type||e.s);
+  return {us:tms[us].name,them:tms[them].name,starters:Object.entries(pl).filter(([,p])=>+p.starter===1).map(([k])=>pid(k)).filter(Boolean),
+    q:+d.period||null,rem:d.clock!=null?clkS(d.clock):null,score:{us:+tms[us].score||0,them:+tms[them].score||0},events:ev};
+}
+function normTimeout(d){
+  if(!d||!Array.isArray(d.events))throw new Error('Il flusso non contiene events: formato non riconosciuto.');
+  const ev=d.events.map(e=>({q:+e.period||1,rem:clkS(e.clock),side:e.team==='us'?'us':'them',type:e.type==='sub_in'?'in':e.type==='sub_out'?'out':e.type==='foul'?'foul':e.type==='timeout'?'timeout':'',pid:e.team==='us'?rosterMatch(e.num,e.name):null,s:e.score?{us:+e.score.us||0,them:+e.score.them||0}:null})).filter(e=>e.type||e.s);
+  return {starters:(d.starters||[]).map(n=>rosterMatch(n)).filter(Boolean),q:+d.period||null,rem:d.clock!=null?clkS(d.clock):null,score:d.score?{us:+d.score.us||0,them:+d.score.them||0}:{us:0,them:0},events:ev};
+}
+const absT=(q,rem)=>{let t=0;for(let i=1;i<q;i++)t+=qLen(i);return t+qLen(q)-rem};
+function qAt(t){let q=1,acc=0;while(q<10&&t>acc+qLen(q)){acc+=qLen(q);q++}return {q,rem:Math.max(0,qLen(q)-(t-acc))}}
+function feedState(N,upto){
+  const L={q:1,clock:600,run:null,on:[...new Set(N.starters)].slice(0,5),sec:{},pf:{},tf:{},to:{us:[],them:[]},offAt:{},score:{us:0,them:0}};
+  let last=0;const adv=t=>{const dt=Math.max(0,t-last);for(const p of L.on)L.sec[p]=(L.sec[p]||0)+dt;last=Math.max(last,t)};
+  for(const e of N.events){const t=absT(e.q,e.rem);if(t>upto)break;adv(t);L.q=e.q;L.clock=e.rem;if(e.s)L.score=e.s;
+    if(e.type==='in'&&e.pid&&!L.on.includes(e.pid)){L.on.push(e.pid);delete L.offAt[e.pid]}
+    else if(e.type==='out'&&e.pid&&L.on.includes(e.pid)){L.on=L.on.filter(x=>x!==e.pid);L.offAt[e.pid]=t}
+    else if(e.type==='foul'){const k=e.q;if(k>=5&&!L.tf[k])L.tf[k]={...(L.tf[4]||{us:0,them:0})};L.tf[k]=L.tf[k]||{us:0,them:0};L.tf[k][e.side]++;if(e.side==='us'&&e.pid)L.pf[e.pid]=(L.pf[e.pid]||0)+1}
+    else if(e.type==='timeout')L.to[e.side].push(e.q)}
+  let now=last;if(upto!==Infinity)now=Math.max(last,upto);else if(N.q)now=Math.max(last,absT(N.q,N.rem??0));
+  adv(now);const at=qAt(now);if(now>last-1&&upto!==Infinity){L.q=at.q;L.clock=at.rem}else if(N.q&&upto===Infinity){L.q=N.q;L.clock=N.rem??L.clock}
+  if(upto===Infinity&&N.score)L.score=N.score;
+  return L;
+}
+function feedView(){
+  if(!feed.raw)return null;
+  try{const c=feedCfg(),N=c.src==='demo'||c.fmt==='fiba'?normFiba(feed.raw):normTimeout(feed.raw);
+    if(c.src==='demo'){if(!feed.demoT0)feed.demoT0=Date.now();const end=N.events.length?absT(N.events.at(-1).q,N.events.at(-1).rem):0;const L=feedState(N,Math.min(end,(Date.now()-feed.demoT0)/1000*FEED_SPEED));L.oppName='Pistoia';L.demo=true;return L}
+    return feedState(N,Infinity)}catch(e){feed.err=e.message||'Dati del flusso non leggibili.';return null}
+}
+async function feedTick(force){
+  if(!feedOn()||feed.busy)return;if(!force&&!(tab==='schemi'&&staffSec==='panchina'&&document.visibilityState==='visible'))return;
+  const c=feedCfg();
+  if(c.src==='demo'&&feed.raw){if(!typing())render();return}
+  feed.busy=true;
+  try{const raw=await feedFetch(c);const sig=JSON.stringify(raw).length+':'+(raw&&Array.isArray(raw.pbp)?raw.pbp.length:raw&&Array.isArray(raw.events)?raw.events.length:0);feed.raw=raw;feed.at=Date.now();const ch=sig!==feed.sig||feed.err;feed.sig=sig;feed.err='';if(ch&&!typing())render()}
+  catch(e){const m=e.message||'Flusso non raggiungibile.';const ch=m!==feed.err;feed.err=m;if(ch&&!typing())render()}
+  finally{feed.busy=false}
+}
+setInterval(()=>{const c=feedCfg();if(c.src==='demo'||Date.now()-feed.at>=4000)feedTick(false)},1000);
+function feedBar(){
+  const c=feedCfg(),srcs=[['manual','A mano'],['official','Flusso ufficiale'],['demo','Prova con una partita vera']];
+  const cur=c.src==='manual'?'manual':c.src==='demo'?'demo':'official';
+  const st=c.src==='manual'?'':feed.err?`<p class="note" role="status" style="color:var(--org);margin:8px 0 0">${esc(feed.err)}</p>`:feed.raw?`<p class="note" role="status" style="margin:8px 0 0">${c.src==='demo'?'Prova: Pistoia–Avellino del 16 dicembre riprodotta a velocità ×'+FEED_SPEED+', dalla cronaca LNP riscritta nel formato del flusso ufficiale.':'Collegato · ultimo aggiornamento alle '+new Date(feed.at).toLocaleTimeString('it-IT')}</p>`:'<p class="note" role="status" style="margin:8px 0 0">Collegamento al flusso…</p>';
+  const form=cur==='official'?`<form id="feedForm" class="sform" style="margin-top:12px"><label class="fl">Formato<select id="fFmt"><option value="fiba" ${c.fmt==='fiba'?'selected':''}>FIBA LiveStats (data.json)</option><option value="timeout" ${c.fmt==='timeout'?'selected':''}>Formato Timeout (JSON semplice)</option></select></label>
+     <label class="fl">${c.viaSb?'ID della partita nel flusso':'Indirizzo del flusso (https://…)'}<input id="fUrl" value="${esc(c.url)}" maxlength="400" autocomplete="off" spellcheck="false"></label>
+     <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="fSb" ${c.viaSb?'checked':''}> Passa da Supabase (consigliato: le credenziali della licenza restano sul server)</label>
+     <div><button class="btn">Collega</button></div></form>`:'';
+  return `<section class="s" style="padding-top:8px;padding-bottom:0"><div class="panel"><h3 style="margin-bottom:10px">Fonte dei dati della panchina</h3><div class="chips" style="margin:0">${srcs.map(([k,l])=>`<button class="chip ${cur===k?'on':''}" data-fsrc="${k}">${l}</button>`).join('')}</div>${form}${st}
+    ${c.src!=='manual'&&feed.raw&&!feed.err?'<div style="margin-top:10px"><button class="chip" id="feedToManual">Continua a mano da qui</button></div>':''}</div></section>`;
+}
+function vBench(){
+  if(!feedOn())return feedBar()+vBenchCore(liveState(),false);
+  const L0=feedView();
+  return feedBar()+(L0?vBenchCore(L0,true):'');
+}
+
+setInterval(()=>{if(tab!=='schemi'||staffSec!=='panchina'||feedOn())return;const L0=liveState();if(!L0||!L0.run)return;
   const tc=liveClock(L0);const c=document.querySelector('[data-lclock]');if(c)c.textContent=gclock(tc);
   document.querySelectorAll('[data-lmin]').forEach(el=>el.textContent=gclock(liveSec(L0,el.dataset.lmin)));
   const ps=playedSec(L0);document.querySelectorAll('[data-lrest]').forEach(el=>{const o=L0.offAt[el.dataset.lrest];if(o!=null)el.textContent=gclock(ps-o)});
@@ -1132,6 +1222,9 @@ function staffClick(e){
   }
   if(staffSec==='giocatori'){const b=t.closest('[data-av]');if(b){const id=b.dataset.av;SD.avail[id]={...(SD.avail[id]||{}),s:b.dataset.v,updated:Date.now()};sdSave('avail',id);render();return true}}
   if(staffSec==='panchina'){
+    const fs=t.closest('[data-fsrc]');if(fs){const k=fs.dataset.fsrc;saveFeedCfg({src:k});return true}
+    if(t.closest('#feedToManual')){const L=feedView();if(L){const {score,...rest}=L;SD.live[liveId()]={...LIVE_BLANK(),...rest,run:null,updated:Date.now()};sdSave('live',liveId(),0)}saveFeedCfg({src:'manual'});return true}
+    if(feedOn())return false;
     if(t.closest('#benchStart')){SD.live[liveId()]=LIVE_BLANK();saveLive();return true}
     const L0=liveState();if(!L0)return false;
     if(t.closest('#clk')){if(L0.run){liveCommit(L0);L0.run=null}else if(L0.clock>0){L0.run={t0:Date.now(),c0:L0.clock}}saveLive();return true}
@@ -1156,6 +1249,7 @@ function staffInput(e){
 function staffChange(e){
   const t=e.target;if(staffSec==='video'&&tab==='schemi'&&videoChange(e))return;
   if(t.id==='benchSel'){benchGame=t.value;benchReset=false;render();return}
+  if(t.id==='fSb'){saveFeedCfg({viaSb:t.checked});return}
   if(t.id==='addDrill'&&t.value&&SD.sessions[sessEdit]){const s=SD.sessions[sessEdit];s.drills=[...(s.drills||[]),t.value];sdSave('sessions',sessEdit);render();return}
   if(t.dataset.rpe&&SD.sessions[sessEdit]){const s=SD.sessions[sessEdit];s.rpe=s.rpe||{};if(t.value)s.rpe[t.dataset.rpe]=+t.value;else delete s.rpe[t.dataset.rpe];sdSave('sessions',sessEdit);return}
   if(t.dataset.note&&t.dataset.nf==='video'){const a=document.getElementById('noteVid'),v=t.value.trim();if(a){const ok=/^https:\/\//.test(v);a.hidden=!ok;a.href=ok?v:'#'}}
@@ -1316,7 +1410,7 @@ function render(){
   if(vidPl&&!(tab==='schemi'&&staffSec==='video'&&vidSel&&!edit))vidDestroy();
   syncPip();
 }
-$('#main').addEventListener('submit',e=>{const f=e.target;if(f.id==='loginForm'||f.id==='codeForm'||f.id==='pwForm'||f.id==='suForm'){e.preventDefault();authSubmit(f)}});
+$('#main').addEventListener('submit',e=>{const f=e.target;if(f.id==='loginForm'||f.id==='codeForm'||f.id==='pwForm'||f.id==='suForm'){e.preventDefault();authSubmit(f)}if(f.id==='feedForm'){e.preventDefault();saveFeedCfg({fmt:f.querySelector('#fFmt').value,url:f.querySelector('#fUrl').value.trim().slice(0,400)})}});
 $('#main').addEventListener('click',e=>{
   if(tab==='schemi'){if(authClick(e))return;if(!edit&&staffClick(e))return;if(editorClick(e))return;const pc=e.target.closest('[data-play]');if(pc){openPlay(pc.dataset.play);return}const cf=e.target.closest('[data-cat]');if(cf){catF=cf.dataset.cat;render()}return}
   const t=e.target;

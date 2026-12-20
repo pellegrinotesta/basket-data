@@ -168,3 +168,26 @@ Il logo dell'app è la T di **Timeout** (`docs/icons/timeout.svg`); le icone si 
 - Gli amministratori (colonna `admin` della tabella `staff`) vedono **Gestisci lo staff** e da lì abilitano o rifiutano le richieste e rimuovono le persone.
 - Il primo amministratore si imposta una volta dal SQL Editor: `update public.staff set admin = true where lower(email) = 'tua-email';`
 - In Supabase, *Authentication → Sign In / Providers → Email*: con **Confirm email** spento la registrazione non richiede email; acceso, serve un server SMTP configurato.
+
+### Panchina collegata a un flusso dati
+Nell'area staff, sezione **Panchina**, si sceglie la fonte dei dati:
+- **A mano**: come prima, cronometro, cambi, falli e timeout inseriti dallo staff.
+- **Flusso ufficiale**: la panchina si compila da sola leggendo un flusso di statistiche in diretta, ogni 4 secondi. Cronometro, punteggio, quintetto in campo, minuti, falli personali e di squadra, timeout. Con **Continua a mano da qui** si riprende a mano dallo stato attuale.
+- **Prova con una partita vera**: riproduce Pistoia–Avellino del 16/12/2026 (cronaca LNP riscritta nel formato del flusso, `docs/data/feed-demo.json`, creata con `scripts/make_feed_demo.py`) a velocità ×12.
+
+La scelta vale per tutto lo staff. I giocatori si abbinano al roster per numero di maglia, poi per cognome.
+
+**Formati accettati**
+- *FIBA LiveStats* (`data.json` con `tm` e `pbp`): squadre in `tm`, azioni in `pbp` con `actionType` `substitution` (in/out), `foul`, `timeout`, punteggio in `s1`/`s2`. Il formato va verificato sul flusso reale quando si ottiene la licenza.
+- *Formato Timeout*, per un eventuale ponte verso altri fornitori:
+```json
+{"period":2,"clock":"04:31","score":{"us":34,"them":30},"starters":["5","7","11","12","18"],
+ "events":[{"period":1,"clock":"09:12","team":"us","type":"sub_in","num":"33"},
+           {"period":1,"clock":"09:12","team":"us","type":"sub_out","num":"18"},
+           {"period":1,"clock":"08:40","team":"them","type":"foul"},
+           {"period":1,"clock":"07:55","team":"us","type":"timeout","score":{"us":6,"them":9}}]}
+```
+`clock` è il tempo che resta nel periodo.
+
+**Con la licenza**: il flusso di solito richiede credenziali e non accetta richieste dal browser. Si usa allora **Passa da Supabase** e la funzione `supabase/functions/live-feed`, che tiene le credenziali nei segreti del progetto (`LIVE_FEED_URL` con `{game}`, `LIVE_FEED_AUTH`) e risponde solo allo staff. Nell'app basta inserire l'ID della partita.
+
