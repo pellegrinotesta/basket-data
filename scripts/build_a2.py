@@ -302,6 +302,13 @@ for team, gl in team_games.items():
     ros = [{**r} for r in roster.get(team, [])]
     n2s = {v: k for k, v in names.items()}
     cal = [{**c, 'home': n2s.get(c['homeName'], slugify(c['homeName'])), 'away': n2s.get(c['awayName'], slugify(c['awayName']))} for c in calendars.get(team, [])]
+    # la pagina squadra LNP a volte mostra ancora 0-0 quando tabellino e cronaca sono già pubblicati:
+    # il risultato si prende dalla partita scaricata
+    for c in cal:
+        if c['res'] is None:
+            g = next((x for x in gl if x['date'] == c['date'] and x['opp'] in (c['home'], c['away'])), None)
+            if g:
+                c['res'] = [g['pts'], g['oppPts']] if c['home'] == team else [g['oppPts'], g['pts']]
     json.dump({'slug': team, 'name': names.get(team, team), 'games': gl, 'lineups': lus[:60], 'roster': ros,
                'calendar': cal, 'staff': staff.get(team, {}), 'arena': arena.get(team, '')},
               open(os.path.join(OUT, 'teams', team + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
