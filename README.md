@@ -191,3 +191,9 @@ La scelta vale per tutto lo staff. I giocatori si abbinano al roster per numero 
 
 **Con la licenza**: il flusso di solito richiede credenziali e non accetta richieste dal browser. Si usa allora **Passa da Supabase** e la funzione `supabase/functions/live-feed`, che tiene le credenziali nei segreti del progetto (`LIVE_FEED_URL` con `{game}`, `LIVE_FEED_AUTH`) e risponde solo allo staff. Nell'app basta inserire l'ID della partita.
 
+### Piano partita
+Area staff → **Piano partita**: per ogni partita (le prossime 4 e le ultime 2) chiavi in difesa e in attacco, accoppiamenti difensivi sui giocatori avversari con più minuti, una consegna per ogni giocatore disponibile, schemi da usare, note libere. Gli **spunti dal report** (punti di forza e debolezze dell'avversaria, note sui suoi giocatori) si aggiungono alle chiavi con un tocco. **Versione da spogliatoio e stampa** mostra il riepilogo in grande. Si salva da solo nella raccolta `notes` (id `plan-AAAAMMGG`), condivisa con lo staff.
+
+### Mercato
+Area staff → **Mercato**: tutti i giocatori di Serie A2 con filtri per ruolo, età, minuti e passaporto, ordinabili per efficienza al tiro, punti, rimbalzi e assist ogni 36 minuti, saldo in campo e valutazione. **Confronta** affianca fino a 3 giocatori. **Simili** trova i 10 profili più vicini su 12 indicatori (produzione ogni 36 minuti, scelta dei tiri, efficienza, possessi usati, altezza), standardizzati sui giocatori con almeno 200 minuti.
+
