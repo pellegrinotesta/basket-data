@@ -331,6 +331,19 @@ select.rpe{min-height:36px;padding:4px 6px;font-size:15px}
 @media(prefers-reduced-motion:reduce){.landing{transition:none}}
 .fscore{display:flex;align-items:baseline;justify-content:center;gap:14px;margin:14px 0 4px;font-size:16px;font-weight:600}.fscore b{font:800 44px/1 Archivo,system-ui,sans-serif;font-stretch:70%}.fscore i{font-style:normal;color:var(--mut)}
 .ro .bgrid button,.ro .bench-top button{pointer-events:none}.ro .bench-top .crow,.ro .bpf .mini-b,.ro .frow .mini-b{display:none}
+.mkf{display:grid;gap:12px;margin:14px 0}.mkrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px}
+.mkl{display:grid;gap:10px}@media(min-width:900px){.mkl{grid-template-columns:1fr 1fr}}
+.mkc{border:1px solid var(--rule);border-radius:14px;padding:12px 14px;background:var(--paper);display:grid;gap:10px}
+.mkn{border:0;background:none;text-align:left;padding:0;cursor:pointer;color:inherit;display:grid;gap:2px}.mkn b{font-size:16px}.mkn span{font-size:13px;color:var(--mut)}
+.mks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.mks span{display:grid;font-size:11.5px;color:var(--mut);text-align:center}.mks b{font:800 19px/1.1 Archivo,system-ui,sans-serif;font-stretch:72%;color:var(--ink);font-variant-numeric:tabular-nums}
+.mka{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mksim{font-weight:700;color:var(--lead);font-size:14px}
+.mkt{border-collapse:collapse;width:100%;font-size:13.5px;table-layout:fixed}.mkt th:first-child{width:38%}.mkt th{overflow-wrap:anywhere}.mkt th,.mkt td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:right}.mkt th:first-child,.mkt td:first-child{text-align:left}.mkt td.best{color:var(--lead);font-weight:800}
+.pinl{display:grid;gap:8px}.pin{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink)}
+.mur{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}.mun b{display:block}.mun span{font-size:13px;color:var(--mut)}
+.mur select,.mur input,.cor input{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink)}
+@media(max-width:640px){.mur{grid-template-columns:1fr 1fr}.mun{grid-column:1/-1}}
+.cor{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}@media(max-width:480px){.cor{grid-template-columns:1fr}}
+.pl-big{margin:0;padding-left:1.3em;display:grid;gap:8px;font-size:19px;font-weight:600}
 .mo{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--rule)}
 .mo:last-child{border-bottom:0}
 .mo .n{font-weight:700}.mo .m{font-size:13px;color:var(--mut)}
@@ -999,9 +1012,124 @@ function observedHTML(slug){
   return `<div class="panel" style="margin-top:14px"><h3>Schemi osservati nei video</h3><p class="sub" style="margin:-4px 0 10px">${nm} azioni segnate${nm?': '+Object.entries(tags).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k.toLowerCase())} ${v}`).join(', '):''}</p>${plays.map(([pid,p])=>`<div class="drill"><button class="dthumb" data-openplay="${esc(pid)}" aria-label="Apri ${esc(p.name)}">${playSVG(p,p.frames.length-1,{all:true,cls:'mini'})}</button><div><b>${esc(p.name)}</b><div class="m">${esc(p.cat)}${cnt[pid]?` · visto ${cnt[pid]} ${cnt[pid]===1?'volta':'volte'}`:''}</div></div><span></span></div>`).join('')}</div>`;
 }
 
+
+// ---------- mercato: tutti i giocatori di A2 ----------
+let MK={role:'',age:0,mpg:10,nat:'',excl:true,sort:'ts',cmp:[],sim:null,n:30};
+const MK_ROLES=[['','Tutti'],['Play','Play'],['Guardia','Guardie'],['Ala','Ali'],['Centro','Centri']];
+const ageOf=p=>p.year?2026-p.year:null;
+const per36=(p,v)=>p.min>0?v*36/p.min:null;
+const netOn=p=>p.onOrtg!=null&&p.onDrtg!=null?p.onOrtg-p.onDrtg:null;
+const MK_SORT={ts:['Efficienza al tiro',p=>p.ts,P],pts:['Punti ogni 36′',p=>per36(p,p.pts),F],reb:['Rimbalzi ogni 36′',p=>per36(p,reb(p)),F],ast:['Assist ogni 36′',p=>per36(p,p.ast),F],net:['Saldo in campo',p=>netOn(p),v=>sgn(v)],val:['Valutazione a partita',p=>p.gp?p.val/p.gp:null,F]};
+const MK_FEAT=[p=>per36(p,p.pts),p=>per36(p,p.oreb),p=>per36(p,p.dreb),p=>per36(p,p.ast),p=>per36(p,p.stl),p=>per36(p,p.blk),p=>p.tpar,p=>p.ftr,p=>p.usg,p=>p.ts,p=>p.astPct,p=>p.h];
+let mkZ=null;
+function mkStats(){if(mkZ)return mkZ;const pool=L.players.filter(p=>p.min>=200);const mu=[],sd=[];
+  MK_FEAT.forEach((f,i)=>{const v=pool.map(f).filter(x=>x!=null&&!isNaN(x));const m=v.reduce((a,b)=>a+b,0)/Math.max(1,v.length);mu[i]=m;sd[i]=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/Math.max(1,v.length))||1});
+  return mkZ={mu,sd};}
+function similar(p,n=8){const {mu,sd}=mkStats();const z=q=>MK_FEAT.map((f,i)=>{const v=f(q);return v==null||isNaN(v)?0:(v-mu.at(i))/sd.at(i)});const a=z(p);
+  return L.players.filter(q=>q.id!==p.id&&q.min>=150).map(q=>{const b=z(q);const d=Math.sqrt(a.reduce((s,v,i)=>s+(v-b.at(i))**2,0)/a.length);return {q,sim:Math.max(0,1-d/2)}}).sort((x,y)=>y.sim-x.sim).slice(0,n)}
+function mkList(){const [,f]=MK_SORT[MK.sort];return L.players.filter(p=>(!MK.excl||p.team!==AV)&&(!MK.role||String(p.role||'').includes(MK.role))&&(!MK.age||(ageOf(p)!=null&&ageOf(p)<=MK.age))&&(p.mpg||0)>=MK.mpg&&(!MK.nat||(MK.nat==='ita'?String(p.nat||'').toUpperCase()==='ITA':p.nat&&String(p.nat).toUpperCase()!=='ITA'))).sort((a,b)=>(f(b)??-1e9)-(f(a)??-1e9))}
+function mkCard(p,extra){const on=MK.cmp.includes(p.id);return `<div class="mkc"><button class="mkn" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><span>${esc(city(p.team))} · ${esc([p.role,p.h&&p.h+' cm',ageOf(p)!=null&&ageOf(p)+' anni',p.nat].filter(Boolean).join(' · '))}</span></button>${extra||''}
+  <div class="mks"><span><b>${F(p.mpg,0)}′</b>minuti</span><span><b>${F(per36(p,p.pts))}</b>punti/36</span><span><b>${F(per36(p,reb(p)))}</b>rimb./36</span><span><b>${F(per36(p,p.ast))}</b>assist/36</span><span><b>${P(p.ts).replace('%','')}</b>TS%</span><span><b>${sgn(netOn(p))}</b>saldo</span></div>
+  <div class="mka"><button class="mini-b" data-mksim="${esc(p.id)}">Simili</button><button class="mini-b ${on?'on p':''}" data-mkcmp="${esc(p.id)}" aria-pressed="${on}">${on?'Nel confronto':'Confronta'}</button></div></div>`}
+function mkCompare(){const ps=MK.cmp.map(id=>byId[id]).filter(Boolean);if(ps.length<2)return MK.cmp.length?`<p class="note">Scegli almeno un altro giocatore da confrontare (fino a 3).</p>`:'';
+  const rows=[['Minuti a partita',p=>p.mpg,v=>F(v,0)],['Punti ogni 36′',p=>per36(p,p.pts),F],['Rimbalzi ogni 36′',p=>per36(p,reb(p)),F],['Assist ogni 36′',p=>per36(p,p.ast),F],['Palle perse ogni 36′',p=>per36(p,p.tov),F,true],['Efficienza al tiro (TS%)',p=>p.ts,P],['Tiri da 3 sul totale',p=>p.tpar,P,null],['Possessi usati',p=>p.usg,P,null],['Saldo in campo /100',p=>netOn(p),v=>sgn(v)]];
+  return `<div class="panel" style="margin-top:14px"><h3>Confronto</h3><div class="scroll"><table class="mkt"><thead><tr><th></th>${ps.map(p=>`<th>${esc(short(p.id))}<br><span class="sub" style="margin:0;font-weight:400">${esc(city(p.team))}</span></th>`).join('')}</tr></thead><tbody>${rows.map(([l,f,fm,low])=>{const v=ps.map(f);const ok=v.filter(x=>x!=null&&!isNaN(x));const best=low===null||!ok.length?null:low?Math.min(...ok):Math.max(...ok);return `<tr><td>${l}</td>${v.map(x=>`<td class="num ${best!=null&&x===best?'best':''}">${fm(x)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>
+   <p class="note">In evidenza il migliore di ogni riga. Valori ogni 36 minuti per confrontare chi gioca minutaggi diversi.</p><button class="chip" id="mkClr">Svuota il confronto</button></div>`}
+function vMercato(){
+  if(MK.sim&&byId[MK.sim]){const p=byId[MK.sim];const s=similar(p,10);
+    return `<section class="s" style="padding-top:8px"><button class="chip" id="mkBack">‹ Tutti i giocatori</button><h2 style="margin:12px 0 4px">Simili a ${esc(p.name)}</h2><p class="sub">${esc(city(p.team))} · ${esc(p.role||'')}. Somiglianza calcolata su come gioca: punti, rimbalzi, assist, recuperi e stoppate ogni 36 minuti, scelta dei tiri, efficienza, possessi usati e altezza.</p>
+    ${mkCard(p,'')}<div class="mkl" style="margin-top:12px">${s.map(({q,sim})=>mkCard(q,`<span class="mksim">${Math.round(sim*100)}% simile</span>`)).join('')}</div>${mkCompare()}</section>`}
+  const list=mkList(),[sl]=MK_SORT[MK.sort];
+  return `<section class="s" style="padding-top:8px"><h2 style="margin:0">Mercato</h2><p class="sub">Tutti i giocatori di Serie A2 2026-27 con i dati ufficiali LNP: filtra, confronta e cerca profili simili.</p>
+  <div class="mkf"><div class="chips" style="margin:0">${MK_ROLES.map(([k,l])=>`<button class="chip ${MK.role===k?'on':''}" data-mkrole="${k}">${l}</button>`).join('')}</div>
+   <div class="mkrow"><label class="fl">Età massima<select id="mkAge">${[[0,'Tutte'],[23,'23 anni'],[26,'26 anni'],[30,'30 anni']].map(([v,l])=>`<option value="${v}" ${MK.age===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label class="fl">Minuti a partita<select id="mkMin">${[0,5,10,15,20,25].map(v=>`<option value="${v}" ${MK.mpg===v?'selected':''}>${v?'almeno '+v:'tutti'}</option>`).join('')}</select></label>
+   <label class="fl">Passaporto<select id="mkNat"><option value="" ${!MK.nat?'selected':''}>Tutti</option><option value="ita" ${MK.nat==='ita'?'selected':''}>Italiani</option><option value="str" ${MK.nat==='str'?'selected':''}>Stranieri</option></select></label>
+   <label class="fl">Ordina per<select id="mkSort">${Object.entries(MK_SORT).map(([k,[l]])=>`<option value="${k}" ${MK.sort===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+   <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="mkEx" ${MK.excl?'checked':''}> Escludi i giocatori di Avellino</label></div>
+  ${mkCompare()}
+  <p class="sub" style="margin:14px 0 8px">${list.length} giocatori, ordinati per ${esc(sl.toLowerCase())}.</p>
+  <div class="mkl">${list.slice(0,MK.n).map(p=>mkCard(p)).join('')||'<p class="sub">Nessun giocatore con questi filtri.</p>'}</div>
+  ${list.length>MK.n?`<div style="margin-top:12px"><button class="chip" id="mkMore">Mostra altri ${Math.min(30,list.length-MK.n)}</button></div>`:''}
+  <p class="note">Età calcolata sull'anno di nascita. Il saldo è la differenza tra punti fatti e subiti ogni 100 possessi con il giocatore in campo, una stima dalla cronaca. TS% è l'efficienza al tiro che conta anche triple e liberi. La nazionalità indicata dalla Lega non coincide sempre con lo status per il tesseramento.</p></section>`;
+}
+function mkClick(t){
+  const r=t.closest('[data-mkrole]');if(r){MK.role=r.dataset.mkrole;MK.n=30;render();return true}
+  const s=t.closest('[data-mksim]');if(s){MK.sim=s.dataset.mksim;render();scrollTo(0,0);return true}
+  const c=t.closest('[data-mkcmp]');if(c){const id=c.dataset.mkcmp;MK.cmp=MK.cmp.includes(id)?MK.cmp.filter(x=>x!==id):[...MK.cmp,id].slice(-3);render();return true}
+  if(t.closest('#mkBack')){MK.sim=null;render();return true}
+  if(t.closest('#mkMore')){MK.n+=30;render();return true}
+  if(t.closest('#mkClr')){MK.cmp=[];render();return true}
+  return false}
+function mkChange(t){if(t.id==='mkAge'){MK.age=+t.value;MK.n=30}else if(t.id==='mkMin'){MK.mpg=+t.value;MK.n=30}else if(t.id==='mkNat'){MK.nat=t.value;MK.n=30}else if(t.id==='mkSort'){MK.sort=t.value}else if(t.id==='mkEx'){MK.excl=t.checked;MK.n=30}else return false;render();return true}
+
+// ---------- piano partita ----------
+let planGame=null;
+const PLAN_KEYS=4;
+function planGames(){return [...T.calendar.filter(c=>!c.res).slice(0,4),...T.calendar.filter(c=>c.res).slice(-2).reverse()]}
+function planId(){if(!planGame){const nx=nextGame();planGame=nx?nx.date:T.calendar.at(-1).date}return planGame}
+const planKey=()=>'plan-'+planId();
+const planDoc=()=>SD.notes[planKey()]||{};
+function planSet(patch,delay=700){const k=planKey();SD.notes[k]={...(SD.notes[k]||{}),...patch,updated:Date.now()};sdSave('notes',k,delay)}
+function planOpp(){const c=T.calendar.find(x=>x.date===planId());return c?oppOf(c):null}
+function planSugg(slug){const tr=traits(slug),out=[];
+  tr.pro.forEach(([t,v])=>out.push(['def',`Attenzione: ${t.toLowerCase()} (${v})`]));
+  tr.con.forEach(([t,v])=>out.push(['off',`Sfruttare: ${t.toLowerCase()} (${v})`]));
+  L.players.filter(p=>p.team===slug).sort((a,b)=>b.min-a.min).slice(0,4).forEach(p=>{const n=playerNotes(p);if(n.length)out.push(['def',`${short(p.id)}: ${n[0]}`])});
+  return out.slice(0,10)}
+function vPlan(){
+  const id=planId(),c=T.calendar.find(x=>x.date===id),slug=planOpp(),d=planDoc();
+  const sel=`<select id="planSel" aria-label="Partita">${planGames().map(x=>`<option value="${esc(x.date)}" ${x.date===id?'selected':''}>${esc(fmtD(x.date))} · ${x.home===AV?'vs':'@'} ${esc(city(oppOf(x)))}${x.res?' (giocata)':''}</option>`).join('')}</select>`;
+  if(!slug)return `<section class="s"><p class="sub">Nessuna partita in calendario.</p></section>`;
+  const nm=city(slug),opp=L.players.filter(p=>p.team===slug).sort((a,b)=>b.min-a.min).slice(0,8),mine=roster();
+  const lines=k=>{const a=d[k]||[];return Array.from({length:PLAN_KEYS},(_,i)=>`<input class="pin" data-pk="${k}" data-i="${i}" maxlength="140" value="${esc(a[i]||'')}" placeholder="${i?'':k==='def'?'Es. negare la ricezione a '+esc(short(opp[0]?.id||''))+' in post basso':'Es. attaccare il pick and roll centrale'}" aria-label="${k==='def'?'Chiave difensiva':'Chiave offensiva'} ${i+1}">`).join('')};
+  const sug=planSugg(slug);
+  const plays=Object.entries(PL).filter(([,p])=>p.cat!=='Esercizio'&&!(p.opp&&p.opp===slug)).sort((a,b)=>a[1].name.localeCompare(b[1].name)),theirs=Object.entries(PL).filter(([,p])=>p.opp===slug);
+  const use=d.plays||[];
+  return `<section class="s" style="padding-top:8px"><div class="pagehd"><div><h2 style="margin:0">Piano partita</h2><p class="sub">${c?`${esc(fmtDL(c.date))} · ${c.home===AV?'vs':'@'} ${esc(nm)}`:''} · si salva da solo ed è condiviso con lo staff</p></div>${sel}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="btn" id="planShow">Versione da spogliatoio e stampa</button><button class="chip" data-report="${esc(slug)}">Report su ${esc(nm)}</button></div>
+  ${sug.length?`<div class="panel"><h3>Spunti dal report</h3><p class="sub" style="margin:-4px 0 10px">Tocca uno spunto per aggiungerlo alle chiavi.</p><div class="chips" style="margin:0">${sug.map(([k,t],i)=>`<button class="chip" data-sug="${i}" data-to="${k}">${k==='def'?'Difesa':'Attacco'} · ${esc(t)}</button>`).join('')}</div></div>`:''}
+  <div class="grid2" style="margin-top:14px"><div class="panel"><h3>Chiavi in difesa</h3><div class="pinl">${lines('def')}</div></div><div class="panel"><h3>Chiavi in attacco</h3><div class="pinl">${lines('off')}</div></div></div>
+  <div class="panel" style="margin-top:14px"><h3>Accoppiamenti difensivi</h3><p class="sub" style="margin:-4px 0 10px">I giocatori di ${esc(nm)} con più minuti: chi li marca e cosa togliergli.</p>
+   ${opp.map(p=>{const m=(d.mu||{})[p.id]||{};const n=playerNotes(p)[0];return `<div class="mur"><div class="mun"><b>#${esc(p.num??'')} ${esc(short(p.id))}</b><span>${esc(p.role||'')} · ${F(pg(p,'pts'))} punti${n?' · '+esc(n):''}</span></div>
+    <select data-mu="${esc(p.id)}" aria-label="Chi marca ${esc(p.name)}"><option value="">Chi lo marca…</option>${mine.map(q=>`<option value="${esc(q.id)}" ${m.by===q.id?'selected':''}>#${esc(q.num??'')} ${esc(short(q.id))}${availOf(q.id)==='fuori'?' (fuori)':''}</option>`).join('')}</select>
+    <input data-mun="${esc(p.id)}" maxlength="70" value="${esc(m.note||'')}" placeholder="Es. forzarlo a sinistra" aria-label="Nota su ${esc(p.name)}"></div>`}).join('')}</div>
+  <div class="panel" style="margin-top:14px"><h3>Consegne ai giocatori</h3>${mine.filter(q=>availOf(q.id)!=='fuori').map(q=>`<div class="cor"><b>#${esc(q.num??'')} ${esc(short(q.id))}</b><input data-cons="${esc(q.id)}" maxlength="140" value="${esc((d.cons||{})[q.id]||'')}" placeholder="Una consegna chiara per questa partita" aria-label="Consegna per ${esc(q.name)}"></div>`).join('')}</div>
+  <div class="panel" style="margin-top:14px"><h3>Schemi</h3><p class="sub" style="margin:-4px 0 10px">I nostri da usare: tocca per sceglierli.</p><div class="chips" style="margin:0">${plays.map(([pid,p])=>`<button class="chip ${use.includes(pid)?'on':''}" data-plpick="${esc(pid)}">${esc(p.name)}</button>`).join('')||'<span class="sub">Nessuno schema salvato.</span>'}</div>
+   ${theirs.length?`<p class="sub" style="margin:14px 0 8px">I loro, visti nei video:</p><div class="chips" style="margin:0">${theirs.map(([pid,p])=>`<button class="chip" data-openplay2="${esc(pid)}">${esc(p.name)}</button>`).join('')}</div>`:''}</div>
+  <div class="panel" style="margin-top:14px"><h3>Note libere</h3><textarea class="pin" data-pnote="1" rows="4" maxlength="1200" placeholder="Rimesse, situazioni speciali, gestione dei falli…">${esc(d.note||'')}</textarea></div></section>`;
+}
+function planSummary(){
+  const id=planId(),c=T.calendar.find(x=>x.date===id),slug=planOpp(),d=planDoc(),nm=city(slug);
+  const li=a=>(a||[]).filter(x=>x&&x.trim());const mu=Object.entries(d.mu||{}).filter(([,m])=>m.by||m.note);
+  const cons=Object.entries(d.cons||{}).filter(([,v])=>v&&v.trim());
+  return `${canPrint?'<div class="noprint" style="margin-bottom:14px"><button class="btn" id="printRep">Stampa o salva in PDF</button></div>':''}
+  <div class="grid2"><div class="panel"><h3>In difesa</h3><ol class="pl-big">${li(d.def).map(x=>`<li>${esc(x)}</li>`).join('')||'<li class="sub">Da scrivere</li>'}</ol></div><div class="panel"><h3>In attacco</h3><ol class="pl-big">${li(d.off).map(x=>`<li>${esc(x)}</li>`).join('')||'<li class="sub">Da scrivere</li>'}</ol></div></div>
+  ${mu.length?`<div class="panel" style="margin-top:14px"><h3>Accoppiamenti</h3>${mu.map(([pid,m])=>`<div class="lu" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><div class="n">#${esc(byId[pid]?.num??'')} ${esc(byId[pid]?short(pid):'')}</div><div class="m">${esc(nm)}</div></div><div><div class="n">${m.by&&byId[m.by]?'#'+esc(byId[m.by].num??'')+' '+esc(short(m.by)):'–'}</div><div class="m">${esc(m.note||'')}</div></div></div>`).join('')}</div>`:''}
+  ${cons.length?`<div class="panel" style="margin-top:14px"><h3>Consegne</h3>${cons.map(([pid,v])=>`<div class="lu" style="grid-template-columns:9em minmax(0,1fr)"><div class="n">#${esc(byId[pid]?.num??'')} ${esc(byId[pid]?short(pid):'')}</div><div>${esc(v)}</div></div>`).join('')}</div>`:''}
+  ${(d.plays||[]).length?`<div class="panel" style="margin-top:14px"><h3>Schemi da usare</h3><p>${(d.plays||[]).filter(x=>PL[x]).map(x=>esc(PL[x].name)).join(' · ')}</p></div>`:''}
+  ${d.note?`<div class="panel" style="margin-top:14px"><h3>Note</h3><p style="white-space:pre-wrap">${esc(d.note)}</p></div>`:''}`;
+}
+function planClick(t){
+  const s=t.closest('[data-sug]');if(s){const k=s.dataset.to,txt=planSugg(planOpp()).at(+s.dataset.sug);if(!txt)return true;const a=[...(planDoc()[k]||[])];const i=Array.from({length:PLAN_KEYS},(_,j)=>j).find(j=>!(a[j]||'').trim());if(i==null)return true;a[i]=txt[1].slice(0,140);planSet({[k]:a},0);render();return true}
+  const pp=t.closest('[data-plpick]');if(pp){const id=pp.dataset.plpick,a=planDoc().plays||[];planSet({plays:a.includes(id)?a.filter(x=>x!==id):[...a,id]},0);render();return true}
+  const op=t.closest('[data-openplay2]');if(op){staffSec='schemi';openPlay(op.dataset.openplay2);return true}
+  if(t.closest('#planShow')){const c=T.calendar.find(x=>x.date===planId()),slug=planOpp();openSheet(`<div class="jn" style="font-size:40px">T</div><div><h2>Piano partita: ${esc(city(slug))}</h2><p>${c?esc(fmtDL(c.date))+' · ore '+esc(c.time)+' · '+esc(c.venue||''):''}</p></div>`,planSummary(),()=>{const b=document.getElementById('printRep');if(b)b.onclick=()=>{try{window.print()}catch(e){}}});return true}
+  return false}
+function planInput(t){
+  if(t.dataset.pk){const k=t.dataset.pk,a=[...(planDoc()[k]||[])];a[+t.dataset.i]=t.value.slice(0,140);planSet({[k]:a});return true}
+  if(t.dataset.mun){const m={...(planDoc().mu||{})};m[t.dataset.mun]={...(m[t.dataset.mun]||{}),note:t.value.slice(0,70)};planSet({mu:m});return true}
+  if(t.dataset.cons){const m={...(planDoc().cons||{})};m[t.dataset.cons]=t.value.slice(0,140);planSet({cons:m});return true}
+  if(t.dataset.pnote){planSet({note:t.value.slice(0,1200)});return true}
+  return false}
+function planChange(t){
+  if(t.id==='planSel'){planGame=t.value;render();return true}
+  if(t.dataset.mu){const m={...(planDoc().mu||{})};m[t.dataset.mu]={...(m[t.dataset.mu]||{}),by:t.value};planSet({mu:m},0);return true}
+  return false}
+
 // ---------- area staff: navigazione ----------
 let staffSec='schemi',sessEdit=null,sessDel=false,benchGame=null,benchReset=false;
-const SECS=[['schemi','Schemi'],['video','Video'],['allenamenti','Allenamenti'],['giocatori','Giocatori'],['panchina','Panchina']];
+const SECS=[['schemi','Schemi'],['piano','Piano partita'],['video','Video'],['allenamenti','Allenamenti'],['giocatori','Giocatori'],['panchina','Panchina'],['mercato','Mercato']];
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const isoDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return new Date(y||1970,(m||1)-1,d||1)};
 const daysAgo=s=>Math.round((isoDate(todayISO())-isoDate(s))/864e5);
@@ -1210,6 +1338,8 @@ function staffClick(e){
   const t=e.target;
   const sec=t.closest('[data-sec]');if(sec){vidDestroy();staffSec=sec.dataset.sec;sessEdit=null;render();return true}
   if(staffSec==='video'&&videoClick(e))return true;
+  if(staffSec==='mercato'&&mkClick(t))return true;
+  if(staffSec==='piano'&&planClick(t))return true;
   if(staffSec==='allenamenti'){
     if(t.closest('#newSess')){newSession();render();scrollTo(0,0);return true}
     const ss=t.closest('[data-sess]');if(ss){sessEdit=ss.dataset.sess;sessDel=false;render();scrollTo(0,0);return true}
@@ -1241,13 +1371,13 @@ function staffClick(e){
   return false;
 }
 function staffInput(e){
-  const t=e.target;if(staffSec==='video'&&tab==='schemi'&&videoInput(e))return;
+  const t=e.target;if(tab==='schemi'&&staffSec==='piano'&&planInput(t))return;if(staffSec==='video'&&tab==='schemi'&&videoInput(e))return;
   if(t.dataset.sf&&SD.sessions[sessEdit]){const s=SD.sessions[sessEdit];s[t.dataset.sf]=t.dataset.sf==='dur'?Math.max(0,Math.min(300,+t.value||0)):t.value;sdSave('sessions',sessEdit,700);return}
   if(t.dataset.avn){const id=t.dataset.avn;SD.avail[id]={...(SD.avail[id]||{s:'ok'}),note:t.value.slice(0,80),updated:Date.now()};sdSave('avail',id,700);return}
   if(t.dataset.note){const id=t.dataset.note;SD.notes[id]={...(SD.notes[id]||{}),[t.dataset.nf]:t.value,updated:Date.now()};sdSave('notes',id,700);return}
 }
 function staffChange(e){
-  const t=e.target;if(staffSec==='video'&&tab==='schemi'&&videoChange(e))return;
+  const t=e.target;if(tab==='schemi'&&staffSec==='mercato'&&mkChange(t))return;if(tab==='schemi'&&staffSec==='piano'&&planChange(t))return;if(staffSec==='video'&&tab==='schemi'&&videoChange(e))return;
   if(t.id==='benchSel'){benchGame=t.value;benchReset=false;render();return}
   if(t.id==='fSb'){saveFeedCfg({viaSb:t.checked});return}
   if(t.id==='addDrill'&&t.value&&SD.sessions[sessEdit]){const s=SD.sessions[sessEdit];s.drills=[...(s.drills||[]),t.value];sdSave('sessions',sessEdit);render();return}
@@ -1294,7 +1424,7 @@ function vSchemi(){
   initPlays();
   if(edit)return vEditor();
   if(sb&&['auth','login','sent','notstaff'].includes(plState))return authPanel();
-  if(staffSec!=='schemi')return staffHead()+({allenamenti:vTrain,giocatori:vSquad,panchina:vBench,video:vVideo}[staffSec])();
+  if(staffSec!=='schemi')return staffHead()+({allenamenti:vTrain,giocatori:vSquad,panchina:vBench,video:vVideo,piano:vPlan,mercato:vMercato}[staffSec])();
   const list=Object.entries(PL).filter(([id,p])=>!catF||p.cat===catF).sort((a,b)=>(b[1].updated||0)-(a[1].updated||0));
   const note=plState==='local'?'Gli schemi vengono salvati in questo browser: su un altro dispositivo non li ritrovi.':plState==='none'?'Salvataggio non disponibile in questa vista: gli schemi creati restano solo finché la pagina è aperta.':plState==='slow'?'Non riesco ancora a raggiungere gli schemi salvati: riprovo in automatico.':plState==='error'?'Gli schemi salvati non sono raggiungibili in questo momento.':plState==='readonly'?'Hai accesso in sola lettura: puoi guardare gli schemi ma non modificarli.':'';
   const cats=[...new Set([...CATS,...Object.values(PL).map(p=>p.cat)])];
