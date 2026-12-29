@@ -310,6 +310,7 @@ select.rpe{min-height:36px;padding:4px 6px;font-size:15px}
 .llast{font-size:15px;color:var(--mint)}.llast b{color:#fff}
 .lgo{display:grid;gap:10px}.lgo .enter{border:0;background:#f2601e;color:#fff;font:800 24px/1 Archivo,system-ui,sans-serif;font-stretch:75%;border-radius:16px;padding:18px;cursor:pointer;text-transform:uppercase;letter-spacing:.02em}
 .lgo .enter:focus-visible,.lgo .sec button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lgo .lsnd{justify-self:center;border:0;background:none;color:var(--mint);font:600 14px/1.2 system-ui,sans-serif;padding:8px 10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .lgo .sec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lgo .sec button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:12px 6px;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer;min-height:48px}
 .landing .sweep{position:fixed;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.10) 50%,transparent 65%);transform:translateX(-120%);opacity:0}
 .landing.intro .dr{stroke-dasharray:1;stroke-dashoffset:1;animation:lDraw .9s cubic-bezier(.6,0,.3,1) forwards}
@@ -1725,6 +1726,11 @@ const logoHTML=()=>BADGE;
 function probeLogo(){const tryOne=src=>new Promise(r=>{const im=new Image();im.onload=()=>r(im.naturalWidth?src:null);im.onerror=()=>r(null);im.src=src;setTimeout(()=>r(null),4000)});
   (async()=>{for(const src of ['icons/logo.svg','icons/logo.png']){const ok=await tryOne(src);if(ok){LOGO=ok;document.querySelectorAll('[data-crest]').forEach(el=>{el.innerHTML=`<img src="${LOGO}" alt="">`;el.hidden=false});return}}})()}
 
+// ---------- lo swish della retina quando si entra ----------
+const soundOn=()=>{try{return localStorage.getItem('bd-sound')!=='0'}catch(e){return true}};
+let swishA=null;
+function swishLoad(){if(!swishA){try{swishA=new Audio('sounds/retina.mp3');swishA.preload='auto';swishA.volume=.9}catch(e){swishA=null}}return swishA}
+function swish(){if(!soundOn())return;const a=swishLoad();if(!a)return;try{a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function daysTo(d){const a=new Date();a.setHours(0,0,0,0);return Math.round((dt(d)-a)/864e5)}
 function landing(){
   let seen=false;try{seen=sessionStorage.getItem('bd-landed')==='1'}catch(e){}
@@ -1737,7 +1743,7 @@ function landing(){
    <div class="lrec"><span class="crest" data-crest ${LOGO?'':'hidden'}>${LOGO?`<img src="${LOGO}" alt="">`:''}</span><div class="big" id="lCount" aria-label="${t.w} vinte, ${t.l} perse">${t.w}-${t.l}</div><div class="side fade f2"><b>${pos}° posto</b><span>${fm.length?'Ultime '+fm.length:''}</span><div class="lform">${fm.map((w,i)=>`<i style="--i:${i}" class="pop ${w?'w':'l'}">${w?'V':'P'}</i>`).join('')}</div></div></div>
    ${nx?`<div class="lnext rise2"><span class="k">Prossima partita</span><div class="m">${esc(city(nx.home))} – ${esc(city(nx.away))}</div><div class="d">${esc(fmtDL(nx.date))} · ore ${esc(nx.time)} · ${esc(nx.venue||'')}</div><span class="cd">${cd}</span></div>`:''}
    ${lg?`<p class="llast fade f3" style="margin:0">Ultima: <b>${lg.pts>lg.oppPts?'vittoria':'sconfitta'} ${lg.pts}-${lg.oppPts}</b> ${lg.home?'contro':'a'} ${esc(city(lg.opp))}</p>`:''}
-   <div class="lgo fade f4"><button class="enter" id="lEnter">Entra</button><div class="sec">${nx?`<button data-l="report">Report ${esc(city(oppOf(nx)))}</button>`:''}${lg?'<button data-l="last">Ultima partita</button>':''}<button data-l="staff">Area staff</button></div></div></div>`;
+   <div class="lgo fade f4"><button class="enter" id="lEnter">Entra</button><button type="button" class="lsnd" id="lSnd" aria-pressed="${soundOn()?'true':'false'}">${soundOn()?'Swish della retina: attivo':'Swish della retina: spento'}</button><div class="sec">${nx?`<button data-l="report">Report ${esc(city(oppOf(nx)))}</button>`:''}${lg?'<button data-l="last">Ultima partita</button>':''}<button data-l="staff">Area staff</button></div></div></div>`;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!still)el.classList.add('intro');
   document.body.appendChild(el);lockScroll();
   const cnt=el.querySelector('#lCount');let raf=0;
@@ -1746,8 +1752,10 @@ function landing(){
   const finish=()=>{if(!el.classList.contains('intro'))return;cancelAnimationFrame(raf);cnt.textContent=`${t.w}-${t.l}`;el.classList.remove('intro');el.classList.add('skip')};
   el.addEventListener('pointerdown',e=>{if(el.classList.contains('intro')&&!e.target.closest('button'))finish()});
   setTimeout(finish,2600);
-  const close=after=>{try{sessionStorage.setItem('bd-landed','1')}catch(e){}el.classList.add('out');unlockScroll();setTimeout(()=>el.remove(),380);after&&after()};
+  const close=after=>{swish();try{sessionStorage.setItem('bd-landed','1')}catch(e){}el.classList.add('out');unlockScroll();setTimeout(()=>el.remove(),380);after&&after()};
+  swishLoad();
   el.querySelector('#lEnter').onclick=()=>close();
+  el.querySelector('#lSnd').onclick=e=>{e.stopPropagation();const on=!soundOn();try{localStorage.setItem('bd-sound',on?'1':'0')}catch(err){}const b=e.currentTarget;b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'Swish della retina: attivo':'Swish della retina: spento';if(on)swish()};
   el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const k=b.dataset.l;close(()=>{if(k==='report')openReport(oppOf(nx));else if(k==='last')openGame(T.games.length-1);else go('schemi')})});
   el.addEventListener('keydown',e=>{if(e.key==='Escape'||(e.key==='Enter'&&e.target===el))close()});
 }
