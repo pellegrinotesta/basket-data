@@ -3,12 +3,13 @@
 // - Dati (data/*.json): prima la rete, così si vedono sempre i numeri nuovi; offline l'ultima copia salvata.
 // - Font di Google: dalla cache dopo il primo caricamento.
 // Cambia VERSION quando modifichi index.html, per far aggiornare il guscio subito.
-const VERSION = 'v27';
+const VERSION = 'v28';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data';
 const FONTS = 'fonts';
 const SHELL_FILES = [
   './index.html',
+  './sounds/retina.mp3',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
