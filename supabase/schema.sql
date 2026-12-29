@@ -155,3 +155,7 @@ create policy "chiude richieste" on public.staff_requests for delete to authenti
 -- Nei progetti Supabase più recenti le tabelle create da SQL non hanno questi permessi in automatico.
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.plays, public.staff_docs, public.staff, public.staff_requests to authenticated;
+
+-- Famiglia di gioco degli schemi (pick and roll, post basso, ...), usata per consigliare gli schemi contro un avversario
+alter table public.plays add column if not exists kind text not null default '' check (char_length(kind) <= 30);
+

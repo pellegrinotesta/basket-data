@@ -344,6 +344,15 @@ select.rpe{min-height:36px;padding:4px 6px;font-size:15px}
 @media(max-width:640px){.mur{grid-template-columns:1fr 1fr}.mun{grid-column:1/-1}}
 .cor{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}@media(max-width:480px){.cor{grid-template-columns:1fr}}
 .pl-big{margin:0;padding-left:1.3em;display:grid;gap:8px;font-size:19px;font-weight:600}
+.mbneed{display:grid;gap:10px}.mbneed div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.mbneed b{font-size:15px}.mbneed span{font-size:13px;color:var(--mut);text-align:right}.mbneed i{grid-column:1/-1;display:block;height:6px;border-radius:3px;background:var(--org)}
+.mbl{display:grid;gap:10px;margin-top:12px}@media(min-width:900px){.mbl{grid-template-columns:1fr 1fr}}
+.mbc{border:1px solid var(--rule);border-radius:14px;padding:12px 14px;background:var(--paper);display:grid;gap:8px}
+.mbr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}.mbn{font:800 20px/1 Archivo,system-ui,sans-serif;font-stretch:70%;color:var(--mut);min-width:1.2em}
+.mbs{text-align:right;display:grid}.mbs b{font:800 30px/1 Archivo,system-ui,sans-serif;font-stretch:70%;color:var(--lead)}.mbs span{font-size:11.5px;color:var(--mut)}
+.mbbar{height:6px;border-radius:3px;background:var(--rule);overflow:hidden}.mbbar i{display:block;height:100%;background:var(--lead)}
+.mbrk{color:var(--lead);font-weight:600;white-space:nowrap}
+.mbw{margin:0;padding-left:1.1em;display:grid;gap:4px;font-size:14px}.mbcmp{margin:0;font-size:13px;color:var(--mut)}
+.rec{padding:12px 0;border-top:1px solid var(--rule)}.rech{display:flex;gap:10px;align-items:baseline;margin-bottom:6px}.rech b{font-size:16px}
 .mo{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--rule)}
 .mo:last-child{border-bottom:0}
 .mo .n{font-weight:700}.mo .m{font-size:13px;color:var(--mut)}
@@ -731,7 +740,8 @@ const SD={sessions:{},avail:{},live:{},notes:{},clips:{}};const sdUnsubs=[];let 
 const typing=()=>{const a=document.activeElement;return !!a&&a!==document.body&&$('#main').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'};
 const rerender=()=>{if(tab!=='schemi'||edit)return;if(staffSec==='video'&&vidSel){drawMarks();return}if(typing()){pendingRender=true;return}render()};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!typing()){pendingRender=false;rerender()}},50));
-const SB_PLAY=r=>({name:r.name,cat:r.cat,notes:r.notes||'',def:!!r.def,video:r.video||'',opp:r.opp||'',src:r.src||null,frames:r.frames,updated:Date.parse(r.updated_at)||0});
+let noKindCol=false;
+const SB_PLAY=r=>({name:r.name,cat:r.cat,kind:r.kind||'',notes:r.notes||'',def:!!r.def,video:r.video||'',opp:r.opp||'',src:r.src||null,frames:r.frames,updated:Date.parse(r.updated_at)||0});
 function sbAdapter(){return {collection(name){const isP=name==='plays';return {
   onSnapshot(cb,err){let alive=true;
     const load=async()=>{const q=isP?sb.from('plays').select('*'):sb.from('staff_docs').select('id,data,updated_at').eq('coll',name);const {data,error}=await q;if(!alive)return;if(error){err&&err(error);return}
@@ -741,7 +751,10 @@ function sbAdapter(){return {collection(name){const isP=name==='plays';return {
     const vis=()=>{if(document.visibilityState==='visible')load()};document.addEventListener('visibilitychange',vis);
     return ()=>{alive=false;sb.removeChannel(ch);document.removeEventListener('visibilitychange',vis)}},
   doc(id){return {
-    async set(b){const r=isP?await sb.from('plays').upsert({id,name:String(b.name||'Senza nome').slice(0,120),cat:String(b.cat||'').slice(0,60),notes:String(b.notes||'').slice(0,4000),def:!!b.def,video:String(b.video||'').slice(0,500),opp:String(b.opp||'').slice(0,60),src:b.src||null,frames:b.frames}):await sb.from('staff_docs').upsert({coll:name,id,data:b});
+    async set(b){const row={id,name:String(b.name||'Senza nome').slice(0,120),cat:String(b.cat||'').slice(0,60),notes:String(b.notes||'').slice(0,4000),def:!!b.def,video:String(b.video||'').slice(0,500),opp:String(b.opp||'').slice(0,60),src:b.src||null,frames:b.frames};
+      if(!noKindCol)row.kind=String(b.kind||'').slice(0,30);
+      let r=isP?await sb.from('plays').upsert(row):await sb.from('staff_docs').upsert({coll:name,id,data:b});
+      if(isP&&r.error&&/kind/.test(r.error.message||'')&&!noKindCol){noKindCol=true;delete row.kind;r=await sb.from('plays').upsert(row)}
       if(r.error)throw {code:r.error.code==='42501'?'invalid_argument':'error',message:r.error.message}},
     async delete(){const r=isP?await sb.from('plays').delete().eq('id',id):await sb.from('staff_docs').delete().eq('coll',name).eq('id',id);if(r.error)throw r.error}}}}}}}
 const LKEY=n=>n==='plays'?'bd-schemi':'bd-'+n;
@@ -1013,55 +1026,197 @@ function observedHTML(slug){
 }
 
 
-// ---------- mercato: tutti i giocatori di A2 ----------
-let MK={role:'',age:0,mpg:10,nat:'',excl:true,sort:'ts',cmp:[],sim:null,n:30};
-const MK_ROLES=[['','Tutti'],['Play','Play'],['Guardia','Guardie'],['Ala','Ali'],['Centro','Centri']];
+// ---------- mercato "Moneyball": chi coprirebbe meglio i punti deboli di Avellino ----------
+let MK={role:'',age:0,nat:'',n:12};
+const GRP_LBL={G:'tra play e guardie',W:'tra le ali piccole',B:'tra i lunghi'};
+const MK_ROLES=[['','Tutti i ruoli'],['G','Play e guardie'],['W','Ali piccole'],['B','Lunghi']];
 const ageOf=p=>p.year?2026-p.year:null;
-const per36=(p,v)=>p.min>0?v*36/p.min:null;
-const netOn=p=>p.onOrtg!=null&&p.onDrtg!=null?p.onOrtg-p.onDrtg:null;
-const MK_SORT={ts:['Efficienza al tiro',p=>p.ts,P],pts:['Punti ogni 36′',p=>per36(p,p.pts),F],reb:['Rimbalzi ogni 36′',p=>per36(p,reb(p)),F],ast:['Assist ogni 36′',p=>per36(p,p.ast),F],net:['Saldo in campo',p=>netOn(p),v=>sgn(v)],val:['Valutazione a partita',p=>p.gp?p.val/p.gp:null,F]};
-const MK_FEAT=[p=>per36(p,p.pts),p=>per36(p,p.oreb),p=>per36(p,p.dreb),p=>per36(p,p.ast),p=>per36(p,p.stl),p=>per36(p,p.blk),p=>p.tpar,p=>p.ftr,p=>p.usg,p=>p.ts,p=>p.astPct,p=>p.h];
-let mkZ=null;
-function mkStats(){if(mkZ)return mkZ;const pool=L.players.filter(p=>p.min>=200);const mu=[],sd=[];
-  MK_FEAT.forEach((f,i)=>{const v=pool.map(f).filter(x=>x!=null&&!isNaN(x));const m=v.reduce((a,b)=>a+b,0)/Math.max(1,v.length);mu[i]=m;sd[i]=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/Math.max(1,v.length))||1});
-  return mkZ={mu,sd};}
-function similar(p,n=8){const {mu,sd}=mkStats();const z=q=>MK_FEAT.map((f,i)=>{const v=f(q);return v==null||isNaN(v)?0:(v-mu.at(i))/sd.at(i)});const a=z(p);
-  return L.players.filter(q=>q.id!==p.id&&q.min>=150).map(q=>{const b=z(q);const d=Math.sqrt(a.reduce((s,v,i)=>s+(v-b.at(i))**2,0)/a.length);return {q,sim:Math.max(0,1-d/2)}}).sort((x,y)=>y.sim-x.sim).slice(0,n)}
-function mkList(){const [,f]=MK_SORT[MK.sort];return L.players.filter(p=>(!MK.excl||p.team!==AV)&&(!MK.role||String(p.role||'').includes(MK.role))&&(!MK.age||(ageOf(p)!=null&&ageOf(p)<=MK.age))&&(p.mpg||0)>=MK.mpg&&(!MK.nat||(MK.nat==='ita'?String(p.nat||'').toUpperCase()==='ITA':p.nat&&String(p.nat).toUpperCase()!=='ITA'))).sort((a,b)=>(f(b)??-1e9)-(f(a)??-1e9))}
-function mkCard(p,extra){const on=MK.cmp.includes(p.id);return `<div class="mkc"><button class="mkn" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><span>${esc(city(p.team))} · ${esc([p.role,p.h&&p.h+' cm',ageOf(p)!=null&&ageOf(p)+' anni',p.nat].filter(Boolean).join(' · '))}</span></button>${extra||''}
-  <div class="mks"><span><b>${F(p.mpg,0)}′</b>minuti</span><span><b>${F(per36(p,p.pts))}</b>punti/36</span><span><b>${F(per36(p,reb(p)))}</b>rimb./36</span><span><b>${F(per36(p,p.ast))}</b>assist/36</span><span><b>${P(p.ts).replace('%','')}</b>TS%</span><span><b>${sgn(netOn(p))}</b>saldo</span></div>
-  <div class="mka"><button class="mini-b" data-mksim="${esc(p.id)}">Simili</button><button class="mini-b ${on?'on p':''}" data-mkcmp="${esc(p.id)}" aria-pressed="${on}">${on?'Nel confronto':'Confronta'}</button></div></div>`}
-function mkCompare(){const ps=MK.cmp.map(id=>byId[id]).filter(Boolean);if(ps.length<2)return MK.cmp.length?`<p class="note">Scegli almeno un altro giocatore da confrontare (fino a 3).</p>`:'';
-  const rows=[['Minuti a partita',p=>p.mpg,v=>F(v,0)],['Punti ogni 36′',p=>per36(p,p.pts),F],['Rimbalzi ogni 36′',p=>per36(p,reb(p)),F],['Assist ogni 36′',p=>per36(p,p.ast),F],['Palle perse ogni 36′',p=>per36(p,p.tov),F,true],['Efficienza al tiro (TS%)',p=>p.ts,P],['Tiri da 3 sul totale',p=>p.tpar,P,null],['Possessi usati',p=>p.usg,P,null],['Saldo in campo /100',p=>netOn(p),v=>sgn(v)]];
-  return `<div class="panel" style="margin-top:14px"><h3>Confronto</h3><div class="scroll"><table class="mkt"><thead><tr><th></th>${ps.map(p=>`<th>${esc(short(p.id))}<br><span class="sub" style="margin:0;font-weight:400">${esc(city(p.team))}</span></th>`).join('')}</tr></thead><tbody>${rows.map(([l,f,fm,low])=>{const v=ps.map(f);const ok=v.filter(x=>x!=null&&!isNaN(x));const best=low===null||!ok.length?null:low?Math.min(...ok):Math.max(...ok);return `<tr><td>${l}</td>${v.map(x=>`<td class="num ${best!=null&&x===best?'best':''}">${fm(x)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>
-   <p class="note">In evidenza il migliore di ogni riga. Valori ogni 36 minuti per confrontare chi gioca minutaggi diversi.</p><button class="chip" id="mkClr">Svuota il confronto</button></div>`}
+const roleGrp=r=>{r=String(r||'');if(/Centro/.test(r))return 'B';if(/^Ala$|Ala\/Centro/.test(r))return /Centro/.test(r)?'B':'W';if(/Guardia\/Ala/.test(r))return 'W';if(/Play|Guardia/.test(r))return 'G';return /Ala/.test(r)?'W':''};
+const v36=(p,v)=>p.min>0?v*36/p.min:0;
+// aree: [chiave, nome, valore di squadra, verso (1 = più alto è meglio), peso, misura del giocatore (più alto è meglio), come si legge]
+const MB_AREAS=[
+  ['tiro','Efficienza al tiro',t=>t.efg,1,.25,p=>(p.ts-.54)*p.usg*10,p=>`TS% ${P(p.ts)} con il ${P(p.usg)} dei possessi`],
+  ['tre','Tiro da 3',t=>t.fg3p,1,.15,p=>{const a=p.fg3a;return a>=15?(p.fg3m/a-.33)*Math.sqrt(v36(p,a)):-.05},p=>p.fg3a?`${P(p.fg3m/p.fg3a)} da 3 su ${F(v36(p,p.fg3a))} tentativi ogni 36′`:'non tira da 3'],
+  ['pp','Palle perse',t=>t.tovPct,-1,.25,p=>-(p.tovPct-.15)*Math.max(.12,p.usg)*10,p=>`perde il ${P(p.tovPct)} dei possessi che usa`],
+  ['ro','Rimbalzi offensivi',t=>t.orebPct,1,.2,p=>p.orebPct,p=>`prende il ${P(p.orebPct)} dei rimbalzi offensivi disponibili`],
+  ['lib','Andare in lunetta',t=>t.ftr,1,.15,p=>p.ftr*p.usg,p=>`${F(v36(p,p.fta))} liberi tentati ogni 36′`],
+  ['dtiro','Difesa sul tiro',t=>t.oppEfg,-1,.4,p=>(p.blkPct||0)*3-((p.onDrtg??100)-(tOf(p.team)?.drtg??100))/40,p=>`${F(v36(p,p.blk))} stoppate ogni 36′, la difesa con lui in campo ${sgn((tOf(p.team)?.drtg??0)-(p.onDrtg??0))} punti ogni 100 possessi rispetto alla sua squadra`],
+  ['forz','Palle perse forzate',t=>t.oppTovPct,1,.25,p=>p.stlPct||0,p=>`recupera palla sul ${P(p.stlPct)} dei possessi avversari (${F(v36(p,p.stl))} ogni 36′)`],
+  ['rd','Rimbalzi difensivi',t=>t.drebPct,1,.2,p=>p.drebPct||0,p=>`prende il ${P(p.drebPct)} dei rimbalzi difensivi disponibili`],
+  ['falli','Falli concessi',t=>t.oppFtr,-1,.15,p=>-v36(p,p.pfc),p=>`${F(v36(p,p.pfc))} falli commessi ogni 36′`]];
+const MB_LAB={tiro:'efficienza al tiro',tre:'tiro da 3',pp:'palle perse',ro:'rimbalzi offensivi',lib:'liberi guadagnati',dtiro:'difesa sul tiro',forz:'recuperi',rd:'rimbalzi difensivi',falli:'falli'};
+const zs=(v,a)=>{const m=a.reduce((x,y)=>x+y,0)/a.length,s=Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)||1;return (v-m)/s};
+let mbCache=null;
+function mbModel(){
+  if(mbCache)return mbCache;
+  const me=tOf(AV);
+  // bisogni della squadra: quanto Avellino è sotto la media di A2 in ogni area, pesato con i quattro fattori
+  const need={},team={};
+  MB_AREAS.forEach(([k,,tv,dir,w])=>{const all=L.teams.map(t=>tv(t)).filter(v=>v!=null);const z=dir*zs(tv(me),all);const rk=1+L.teams.filter(t=>dir*(tv(t)-tv(me))>0).length;team[k]={z,rk,v:tv(me)};need[k]=w*Math.max(0,.35-z)});
+  let tot=Object.values(need).reduce((a,b)=>a+b,0);if(tot<1e-6){MB_AREAS.forEach(([k,,,,w])=>need[k]=w);tot=Object.values(need).reduce((a,b)=>a+b,0)}
+  Object.keys(need).forEach(k=>need[k]/=tot);
+  // valore del giocatore in ogni area, confrontato con chi gioca nel suo stesso ruolo
+  const pool=L.players.filter(p=>p.min>=150&&roleGrp(p.role));
+  const byRole={};pool.forEach(p=>{(byRole[roleGrp(p.role)]=byRole[roleGrp(p.role)]||[]).push(p)});
+  const zp={};
+  const rkp={};
+  for(const [g,arr] of Object.entries(byRole))MB_AREAS.forEach(([k,,,,,pv])=>{const vals=arr.map(pv);const ord=vals.slice().sort((a,b)=>b-a);arr.forEach((p,i)=>{(zp[p.id]=zp[p.id]||{})[k]=Math.max(-2.5,Math.min(2.5,zs(vals.at(i),vals)));(rkp[p.id]=rkp[p.id]||{})[k]=[1+ord.indexOf(vals.at(i)),arr.length]})});
+  const score=p=>{const z=zp[p.id];if(!z)return null;const rel=Math.min(1,p.min/400);let s=0;const parts=[];MB_AREAS.forEach(([k])=>{const c=need[k]*z[k]*rel;s+=c;parts.push([k,c,z[k]])});return {s,parts:parts.sort((a,b)=>b[1]-a[1])}};
+  const scored=pool.map(p=>({p,...score(p)}));const ss=scored.map(x=>x.s).sort((a,b)=>a-b);
+  const pct=s=>Math.round(100*ss.filter(v=>v<s).length/Math.max(1,ss.length-1));
+  scored.forEach(x=>x.pct=pct(x.s));
+  return mbCache={need,team,scored,rkp,byId:Object.fromEntries(scored.map(x=>[x.p.id,x]))};
+}
 function vMercato(){
-  if(MK.sim&&byId[MK.sim]){const p=byId[MK.sim];const s=similar(p,10);
-    return `<section class="s" style="padding-top:8px"><button class="chip" id="mkBack">‹ Tutti i giocatori</button><h2 style="margin:12px 0 4px">Simili a ${esc(p.name)}</h2><p class="sub">${esc(city(p.team))} · ${esc(p.role||'')}. Somiglianza calcolata su come gioca: punti, rimbalzi, assist, recuperi e stoppate ogni 36 minuti, scelta dei tiri, efficienza, possessi usati e altezza.</p>
-    ${mkCard(p,'')}<div class="mkl" style="margin-top:12px">${s.map(({q,sim})=>mkCard(q,`<span class="mksim">${Math.round(sim*100)}% simile</span>`)).join('')}</div>${mkCompare()}</section>`}
-  const list=mkList(),[sl]=MK_SORT[MK.sort];
-  return `<section class="s" style="padding-top:8px"><h2 style="margin:0">Mercato</h2><p class="sub">Tutti i giocatori di Serie A2 2026-27 con i dati ufficiali LNP: filtra, confronta e cerca profili simili.</p>
+  const M=mbModel(),areas=MB_AREAS.map(([k,n])=>({k,n,need:M.need[k],...M.team[k]})).sort((a,b)=>b.need-a.need);
+  const weak=areas.filter(a=>a.need>.04).slice(0,4);
+  const ours=M.scored.filter(x=>x.p.team===AV&&x.p.mpg>=8);
+  const ok=x=>x.p.team!==AV&&(!MK.role||roleGrp(x.p.role)===MK.role)&&(!MK.age||(ageOf(x.p)!=null&&ageOf(x.p)<=MK.age))&&(!MK.nat||(MK.nat==='ita'?String(x.p.nat||'').toUpperCase()==='ITA':x.p.nat&&String(x.p.nat).toUpperCase()!=='ITA'));
+  const list=M.scored.filter(ok).sort((a,b)=>b.s-a.s);
+  const fmtV=(k,v)=>k==='pp'||k==='ro'||k==='tiro'||k==='tre'||k==='lib'||k==='dtiro'||k==='forz'||k==='rd'||k==='falli'?P(v):F(v);
+  const card=(x,i)=>{const g=roleGrp(x.p.role),cmp=ours.filter(o=>roleGrp(o.p.role)===g).sort((a,b)=>a.s-b.s)[0];const top=x.parts.filter(([,c])=>c>0).slice(0,3);
+    return `<div class="mbc"><div class="mbr"><span class="mbn">${i+1}</span><button class="mkn" data-p="${esc(x.p.id)}"><b>${esc(x.p.name)}</b><span>${esc(city(x.p.team))} · ${esc([x.p.role,x.p.h&&x.p.h+' cm',ageOf(x.p)!=null&&ageOf(x.p)+' anni',x.p.nat].filter(Boolean).join(' · '))} · ${F(x.p.mpg,0)}′ a partita</span></button><div class="mbs"><b>${x.pct}</b><span>su 100</span></div></div>
+     <div class="mbbar"><i style="width:${x.pct}%"></i></div>
+     <ul class="mbw">${top.map(([k])=>{const a=MB_AREAS.find(z=>z[0]===k);const r=M.rkp[x.p.id]?.[k];return `<li><b>${esc(a[1])}</b> · ${esc(a[6](x.p))}${r?` <span class="mbrk">${r[0]}° su ${r[1]} ${GRP_LBL[g]}</span>`:''}</li>`}).join('')||'<li>Nessun contributo netto nelle aree deboli.</li>'}</ul>
+     ${cmp?`<p class="mbcmp">${x.s>cmp.s?`Nel suo ruolo darebbe più di <b>${esc(short(cmp.p.id))}</b> (${cmp.pct} su 100), il meno adatto tra i nostri.`:`Nel suo ruolo non supera <b>${esc(short(cmp.p.id))}</b> (${cmp.pct} su 100).`}</p>`:''}</div>`};
+  return `<section class="s" style="padding-top:8px"><h2 style="margin:0">Mercato</h2><p class="sub">Chi migliorerebbe di più Avellino, partendo dai punti in cui oggi la squadra è sotto la media di Serie A2.</p>
+  <div class="panel" style="margin-top:12px"><h3>Dove Avellino perde terreno</h3>${weak.length?`<div class="mbneed">${weak.map(a=>`<div><b>${esc(a.n)}</b><span>${fmtV(a.k,a.v)} · ${a.rk}ª su ${L.teams.length}</span><i style="width:${Math.round(100*a.need/Math.max(...weak.map(w=>w.need)))}%"></i></div>`).join('')}</div>`:'<p class="sub" style="margin:0">Avellino è nella media o sopra in tutte le aree: il punteggio pesa tutte le aree allo stesso modo.</p>'}
+   <p class="note">Le aree pesano come nei quattro fattori (tiro 40%, palle perse 25%, rimbalzi 20%, liberi 15%), in attacco e in difesa, e contano di più quanto più Avellino è indietro.</p></div>
   <div class="mkf"><div class="chips" style="margin:0">${MK_ROLES.map(([k,l])=>`<button class="chip ${MK.role===k?'on':''}" data-mkrole="${k}">${l}</button>`).join('')}</div>
-   <div class="mkrow"><label class="fl">Età massima<select id="mkAge">${[[0,'Tutte'],[23,'23 anni'],[26,'26 anni'],[30,'30 anni']].map(([v,l])=>`<option value="${v}" ${MK.age===v?'selected':''}>${l}</option>`).join('')}</select></label>
-   <label class="fl">Minuti a partita<select id="mkMin">${[0,5,10,15,20,25].map(v=>`<option value="${v}" ${MK.mpg===v?'selected':''}>${v?'almeno '+v:'tutti'}</option>`).join('')}</select></label>
-   <label class="fl">Passaporto<select id="mkNat"><option value="" ${!MK.nat?'selected':''}>Tutti</option><option value="ita" ${MK.nat==='ita'?'selected':''}>Italiani</option><option value="str" ${MK.nat==='str'?'selected':''}>Stranieri</option></select></label>
-   <label class="fl">Ordina per<select id="mkSort">${Object.entries(MK_SORT).map(([k,[l]])=>`<option value="${k}" ${MK.sort===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
-   <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="mkEx" ${MK.excl?'checked':''}> Escludi i giocatori di Avellino</label></div>
-  ${mkCompare()}
-  <p class="sub" style="margin:14px 0 8px">${list.length} giocatori, ordinati per ${esc(sl.toLowerCase())}.</p>
-  <div class="mkl">${list.slice(0,MK.n).map(p=>mkCard(p)).join('')||'<p class="sub">Nessun giocatore con questi filtri.</p>'}</div>
-  ${list.length>MK.n?`<div style="margin-top:12px"><button class="chip" id="mkMore">Mostra altri ${Math.min(30,list.length-MK.n)}</button></div>`:''}
-  <p class="note">Età calcolata sull'anno di nascita. Il saldo è la differenza tra punti fatti e subiti ogni 100 possessi con il giocatore in campo, una stima dalla cronaca. TS% è l'efficienza al tiro che conta anche triple e liberi. La nazionalità indicata dalla Lega non coincide sempre con lo status per il tesseramento.</p></section>`;
+   <div class="mkrow"><label class="fl">Passaporto<select id="mkNat"><option value="" ${!MK.nat?'selected':''}>Tutti</option><option value="ita" ${MK.nat==='ita'?'selected':''}>Italiani</option><option value="str" ${MK.nat==='str'?'selected':''}>Stranieri</option></select></label>
+   <label class="fl">Età massima<select id="mkAge">${[[0,'Tutte'],[23,'23 anni'],[26,'26 anni'],[30,'30 anni']].map(([v,l])=>`<option value="${v}" ${MK.age===v?'selected':''}>${l}</option>`).join('')}</select></label></div></div>
+  <div class="mbl">${list.slice(0,MK.n).map(card).join('')||'<p class="sub">Nessun giocatore con questi vincoli.</p>'}</div>
+  ${list.length>MK.n?`<div style="margin-top:12px"><button class="chip" id="mkMore">Mostra altri 12</button></div>`:''}
+  <details class="panel" style="margin-top:14px"><summary><b>Come si piazzano i nostri</b></summary><div style="margin-top:10px">${ours.sort((a,b)=>b.s-a.s).map(x=>`<div class="lu" style="grid-template-columns:minmax(0,1fr) 3em"><div><div class="n">${esc(short(x.p.id))}</div><div class="m">${esc(x.p.role||'')} · ${F(x.p.mpg,0)}′</div></div><b class="num" style="text-align:right">${x.pct}</b></div>`).join('')}</div></details>
+  <p class="note">Il punteggio (0-100) confronta ogni giocatore con chi ha il suo stesso ruolo in A2, solo nelle aree che servono ad Avellino; chi ha giocato meno di 400 minuti viene ridimensionato. Non tiene conto di stipendi, contratti e clausole, e le statistiche dipendono anche dalla squadra in cui il giocatore gioca: è un punto di partenza per lo scouting, da verificare con video e osservazione. La nazionalità indicata dalla Lega non coincide sempre con lo status per il tesseramento.</p></section>`;
 }
 function mkClick(t){
-  const r=t.closest('[data-mkrole]');if(r){MK.role=r.dataset.mkrole;MK.n=30;render();return true}
-  const s=t.closest('[data-mksim]');if(s){MK.sim=s.dataset.mksim;render();scrollTo(0,0);return true}
-  const c=t.closest('[data-mkcmp]');if(c){const id=c.dataset.mkcmp;MK.cmp=MK.cmp.includes(id)?MK.cmp.filter(x=>x!==id):[...MK.cmp,id].slice(-3);render();return true}
-  if(t.closest('#mkBack')){MK.sim=null;render();return true}
-  if(t.closest('#mkMore')){MK.n+=30;render();return true}
-  if(t.closest('#mkClr')){MK.cmp=[];render();return true}
+  const r=t.closest('[data-mkrole]');if(r){MK.role=r.dataset.mkrole;MK.n=12;render();return true}
+  if(t.closest('#mkMore')){MK.n+=12;render();return true}
   return false}
-function mkChange(t){if(t.id==='mkAge'){MK.age=+t.value;MK.n=30}else if(t.id==='mkMin'){MK.mpg=+t.value;MK.n=30}else if(t.id==='mkNat'){MK.nat=t.value;MK.n=30}else if(t.id==='mkSort'){MK.sort=t.value}else if(t.id==='mkEx'){MK.excl=t.checked;MK.n=30}else return false;render();return true}
+function mkChange(t){if(t.id==='mkAge'){MK.age=+t.value;MK.n=12}else if(t.id==='mkNat'){MK.nat=t.value;MK.n=12}else return false;render();return true}
+
+// ---------- schemi consigliati contro un avversario ----------
+const KINDS=[['pnr','Pick and roll'],['post','Gioco in post basso'],['blocchi','Uscite dai blocchi'],['iso','Isolamento e penetrazione'],['tagli','Tagli e backdoor'],['tre','Tiro da 3 e scarichi'],['trans','Transizione'],['rimessa','Rimesse e dopo timeout'],['zona','Attacco alla zona']];
+const KIND_LBL=Object.fromEntries(KINDS);
+let fbAllowed=null;
+async function loadFbAllowed(){if(fbAllowed)return fbAllowed;const out={};await Promise.all(L.teams.map(async t=>{try{const TT=await team(t.slug);const g=TT.games.filter(x=>x.oppSrc);out[t.slug]=g.length?g.reduce((a,x)=>a+x.oppSrc.fb,0)/g.length:null}catch(e){}}));return fbAllowed=out}
+function recommendPlays(slug){
+  const o=tOf(slug),me=tOf(AV),zt=(f,dir=1)=>dir*zs(f(o),L.teams.map(f));const zme=(f,dir=1)=>dir*zs(f(me),L.teams.map(f));
+  const sc={},why={};const add=(k,v,txt)=>{if(v<=0)return;sc[k]=(sc[k]||0)+v;(why[k]=why[k]||[]).push([v,txt])};
+  const rk=(f,dir)=>1+L.teams.filter(t=>dir*(f(t)-f(o))>0).length;
+  const z3=zt(t=>t.oppFg3p),z3a=zt(t=>t.oppTpar),z2=zt(t=>t.oppFg2p),zft=zt(t=>t.oppFtr),zdr=zt(t=>t.drebPct,-1),zto=zt(t=>t.oppTovPct),zpace=zt(t=>t.pace,-1);
+  add('tre',z3*1.2+z3a*.6+zme(t=>t.fg3p)*.4,`concede il ${P(o.oppFg3p)} da 3 (${rk(t=>t.oppFg3p,1)}ª difesa più battuta da fuori) e lascia tirare da 3 il ${P(o.oppTpar)} delle volte`);
+  add('zona',z3*.5,'se difende a zona, la palla va mossa per tiri da 3 aperti: concede molto da fuori');
+  add('pnr',z2*1+zft*.6,`concede il ${P(o.oppFg2p)} da 2 e manda in lunetta ${F(100*o.oppFtr)} volte ogni 100 tiri: si può attaccare il ferro`);
+  add('iso',z2*.6+zft*.9,`commette molti falli (${rk(t=>t.oppFtr,1)}ª squadra per liberi concessi): penetrare porta in lunetta`);
+  add('post',z2*.5+zdr*.9+zme(t=>t.orebPct)*.3,`lascia il ${P(1-o.drebPct)} dei rimbalzi offensivi agli avversari: tiri da vicino e secondi tiri`);
+  add('tagli',zto*.6+z2*.3,zto>0?`difesa aggressiva: forza palle perse sul ${P(o.oppTovPct)} dei possessi, i tagli dietro puniscono chi anticipa`:`concede il ${P(o.oppFg2p)} da 2: i tagli verso il ferro trovano spazio`);
+  add('blocchi',zto*.8,`forza molte palle perse (${P(o.oppTovPct)} dei possessi): meglio giochi senza troppo palleggio, con uscite dai blocchi`);
+  add('trans',zpace*.5+(fbAllowed&&fbAllowed[slug]!=null?zs(fbAllowed[slug],Object.values(fbAllowed).filter(v=>v!=null))*1.1:0),fbAllowed&&fbAllowed[slug]!=null?`concede ${F(fbAllowed[slug])} punti in contropiede a partita (stima dalla cronaca)${o.pace<me.pace?' e gioca più lento di noi: alzare il ritmo':''}`:`gioca a ritmo ${o.pace<me.pace?'più basso del nostro: alzare il ritmo':'alto'}`);
+  add('rimessa',.15+(o.ato&&o.ato.n?(o.ato.pts/o.ato.n-.95)*1.2:0),`schemi dopo timeout e rimesse: preparare almeno due giochi`);
+  // bersagli: il difensore che concede di più e il lungo che commette più falli
+  const rot=L.players.filter(p=>p.team===slug&&p.mpg>=14);
+  const weakD=rot.filter(p=>p.onDrtg!=null).sort((a,b)=>(b.onDrtg-o.drtg)-(a.onDrtg-o.drtg))[0];
+  const foulB=rot.filter(p=>roleGrp(p.role)==='B').sort((a,b)=>v36(b,b.pfc)-v36(a,a.pfc))[0];
+  const targets=[];
+  if(weakD&&weakD.onDrtg-o.drtg>2){targets.push(`Con <b>${esc(short(weakD.id))}</b> in campo ${esc(city(slug))} subisce ${sgn(weakD.onDrtg-o.drtg)} punti ogni 100 possessi rispetto alla sua media: coinvolgerlo nei pick and roll e negli isolamenti.`);add('pnr',.3,`attaccare ${short(weakD.id)}, il loro difensore meno solido`);add('iso',.25,`isolare chi marca ${short(weakD.id)}`)}
+  if(foulB&&v36(foulB,foulB.pfc)>=4.5){targets.push(`<b>${esc(short(foulB.id))}</b> commette ${F(v36(foulB,foulB.pfc))} falli ogni 36′: attaccarlo in post e sul pick and roll per caricarlo di falli.`);add('post',.3,`caricare di falli ${short(foulB.id)}`)}
+  const fam=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>({k,v,why:(why[k]||[]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]).slice(0,2)}));
+  return {fam,targets};
+}
+function recHTML(slug,picked){
+  if(!fbAllowed){loadFbAllowed().then(()=>{if(tab==='schemi'&&staffSec==='piano'&&!typing())render()});}
+  const R=recommendPlays(slug),nm=city(slug);
+  const ours=k=>Object.entries(PL).filter(([,p])=>p.kind===k&&p.cat!=='Esercizio'&&p.cat!=='Difesa'&&!(p.opp&&p.opp===slug));
+  const untagged=Object.values(PL).filter(p=>!p.kind&&p.cat!=='Esercizio'&&p.cat!=='Difesa'&&!p.opp).length;
+  return `<div class="panel" style="margin-top:14px"><h3>Schemi consigliati contro ${esc(nm)}</h3><p class="sub" style="margin:-4px 0 10px">Le famiglie di gioco che sfruttano di più i punti deboli della loro difesa, e i vostri schemi di quel tipo.</p>
+  ${R.fam.map((f,i)=>{const o=ours(f.k);return `<div class="rec"><div class="rech"><span class="mbn">${i+1}</span><b>${esc(KIND_LBL[f.k])}</b></div><ul class="mbw">${f.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+   <div class="chips" style="margin:6px 0 0">${o.map(([pid,p])=>`<button class="chip ${picked.includes(pid)?'on':''}" data-plpick="${esc(pid)}">${esc(p.name)}</button>`).join('')}<button class="chip on" data-genkind="${f.k}">Crea lo schema per questa partita</button></div></div>`}).join('')}
+  ${R.targets.length?`<div class="rec"><div class="rech"><b>Chi attaccare</b></div><ul class="mbw">${R.targets.map(t=>`<li>${t}</li>`).join('')}</ul></div>`:''}
+  ${untagged?`<p class="note">${untagged} ${untagged===1?'schema non ha':'schemi non hanno'} ancora una famiglia di gioco: impostala nella lavagna (campo “Famiglia”) perché compaia qui.</p>`:''}
+  <p class="note">Consigli calcolati dalle statistiche di stagione della loro difesa rispetto alla Serie A2. La Lega non pubblica i tipi di gioco, quindi sono indicazioni da confrontare con il video e con quello che vede lo staff.</p></div>`;
+}
+
+// ---------- schemi creati dal sistema contro l'avversario ----------
+// Ogni famiglia ha un gioco base (posizioni e movimenti per fasi); il sistema sceglie chi fa cosa tra i giocatori disponibili
+// e scrive le letture pensando ai punti deboli dell'avversaria.
+function castRoles(){
+  const av=roster().filter(p=>availOf(p.id)!=='fuori'&&p.mpg>0).sort((a,b)=>b.min-a.min);
+  const g=p=>roleGrp(p.role),t3=p=>p.fg3a>=15?(p.fg3m/p.fg3a)*Math.min(1,v36(p,p.fg3a)/5):0;
+  const pick=(pool,f,used)=>pool.filter(p=>!used.has(p.id)).sort((a,b)=>f(b)-f(a))[0];
+  const used=new Set(),R={};
+  R.p1=pick(av.filter(p=>/Play/.test(p.role||'')),p=>p.min*(1+(p.astPct||0)),used)||pick(av.filter(p=>g(p)==='G'),p=>p.min*(1+(p.astPct||0)),used);if(R.p1)used.add(R.p1.id);
+  R.p5=pick(av.filter(p=>g(p)==='B'),p=>p.min*(1+(p.orebPct||0)*3),used);if(R.p5)used.add(R.p5.id);
+  R.p2=pick(av.filter(p=>g(p)!=='B'),t3,used);if(R.p2)used.add(R.p2.id);
+  R.p3=pick(av.filter(p=>g(p)!=='B'),p=>t3(p)+p.min/2000,used);if(R.p3)used.add(R.p3.id);
+  R.p4=pick(av.filter(p=>g(p)==='B'||g(p)==='W'),p=>p.min/1000+t3(p),used);if(R.p4)used.add(R.p4.id);
+  for(const k of OFF)if(!R[k]){R[k]=pick(av,p=>p.min,used);if(R[k])used.add(R[k].id)}
+  return R;
+}
+const nmR=(R,k)=>R[k]?`${k.slice(1)} (${short(R[k].id)})`:k.slice(1);
+const fr=(note,ball,pos,mv={})=>({note,ball,pos:Object.fromEntries(Object.entries(pos).map(([k,v])=>[k,v.slice()])),mv});
+function genPlay(kind,slug){
+  const R=castRoles(),n=k=>nmR(R,k),N=k=>R[k]?short(R[k].id):k.slice(1),R0=recommendPlays(slug),nm=city(slug);
+  const why=(R0.fam.find(f=>f.k===kind)||{why:[]}).why;const tgt=R0.targets.map(t=>t.replace(/<[^>]+>/g,''));
+  let frames=[],cat='Attacco a metà campo',title='';
+  const P0={p1:[75,95],p2:[18,62],p3:[132,62],p4:[12,10],p5:[95,58]};
+  if(kind==='pnr'){title='Pick and roll centrale, 4 fuori';
+    const a={p1:[75,95],p2:[18,62],p3:[138,10],p4:[12,10],p5:[95,58]};
+    const b={...a,p5:[84,87]};const c={...b,p1:[98,50],p5:[78,24],p2:[28,84]};
+    frames=[fr(`Spaziature: ${n('p1')} con palla in punta, ${n('p5')} al gomito, tiratori ${n('p2')}, ${n('p3')} e ${n('p4')} larghi`,'p1',a),
+      fr(`${N('p5')} sale a bloccare sulla palla`,'p1',b,{p5:'screen'}),
+      fr(`${N('p1')} usa il blocco e attacca il centro, ${N('p5')} rolla verso il ferro, ${N('p2')} si alza per lo scarico`,'p1',c,{p1:'dribble',p5:'cut',p2:'cut'}),
+      fr(`Prima lettura: ${N('p5')} in rollata. Se l'angolo aiuta, scarico a ${N('p3')}`,'p5',c)]}
+  else if(kind==='post'){title='Ingresso in post basso';
+    const a={p1:[75,95],p2:[18,62],p3:[138,10],p4:[95,58],p5:[52,24]};const b={...a,p5:[48,21]};const c={...b,p1:[122,72],p4:[92,36]};const d={...c,p5:[60,22]};
+    frames=[fr(`${n('p5')} si posiziona sul blocco sinistro, ${n('p4')} al gomito opposto`,'p1',a),
+      fr(`Palla in ala a ${N('p2')}, ${N('p5')} sigilla il difensore`,'p2',b,{p5:'cut'}),
+      fr(`Entrata in post a ${N('p5')}; ${N('p1')} si sposta sul lato debole, ${N('p4')} scende sotto per il rimbalzo`,'p5',c,{p1:'cut',p4:'cut'}),
+      fr(`${N('p5')} gira verso il centro per il tiro; se arriva il raddoppio, scarico a ${N('p2')} o ${N('p1')}`,'p5',d,{p5:'dribble'})]}
+  else if(kind==='iso'){title='Penetra e scarica, 4 fuori 1 dentro';
+    const a={p1:[75,95],p2:[18,62],p3:[132,62],p4:[12,10],p5:[118,22]};const b={...a,p1:[58,32],p2:[26,84]};
+    frames=[fr(`Spazio per ${n('p1')}: tutti larghi, ${n('p5')} nell'angolo corto opposto`,'p1',a),
+      fr(`${N('p1')} attacca il ferro sul lato sinistro, ${N('p2')} si alza per liberare la linea`,'p1',b,{p1:'dribble',p2:'cut'}),
+      fr(`Se l'angolo aiuta, scarico a ${N('p4')}; se aiuta il lungo, appoggio a ${N('p5')}`,'p4',b)]}
+  else if(kind==='blocchi'){title='Uscita dai blocchi per il tiratore';
+    const a={p1:[75,95],p2:[75,12],p3:[132,62],p4:[56,22],p5:[94,22]};const b={...a,p4:[58,26],p5:[98,28],p2:[124,58],p3:[138,10]};
+    frames=[fr(`${n('p2')} sotto canestro, ${n('p4')} e ${n('p5')} sui blocchi`,'p1',a),
+      fr(`${N('p2')} sceglie il lato: esce sul blocco di ${N('p5')}, ${N('p3')} scivola in angolo`,'p1',b,{p2:'cut',p5:'screen',p3:'cut'}),
+      fr(`Palla a ${N('p2')} per il tiro piedi per terra; se negato, pick and roll con ${N('p5')}`,'p2',b)]}
+  else if(kind==='tagli'){title='Backdoor dal gomito';
+    const a={p1:[75,95],p2:[22,70],p3:[138,10],p4:[55,58],p5:[95,58]};const c={...a,p2:[66,16]};
+    frames=[fr(`${n('p4')} e ${n('p5')} ai gomiti, ${n('p2')} in ala`,'p1',a),
+      fr(`Palla al gomito a ${N('p4')}: il difensore di ${N('p2')} anticipa`,'p4',a),
+      fr(`${N('p2')} taglia dietro verso il ferro`,'p4',c,{p2:'cut'}),
+      fr(`Passaggio battuto a ${N('p2')} per l'appoggio`,'p2',c)]}
+  else if(kind==='tre'){title='Ribaltamento e tiro dall\'angolo';
+    const a={...P0};const b={...a};const c={...b,p3:[128,26],p1:[108,92],p5:[80,30]};
+    frames=[fr(`Quattro fuori: ${n('p2')} e ${n('p3')} in ala, ${n('p4')} in angolo, ${n('p5')} al gomito`,'p1',a),
+      fr(`Ribaltamento veloce a ${N('p3')}`,'p3',b),
+      fr(`${N('p3')} attacca la linea di fondo, ${N('p5')} taglia verso il ferro, ${N('p1')} si riposiziona`,'p3',c,{p3:'dribble',p5:'cut',p1:'cut'}),
+      fr(`Scarico sul lato debole: tiro da 3 di ${N('p4')} dall'angolo`,'p4',c)]}
+  else if(kind==='trans'){title='Transizione con rimorchio';cat='Transizione';
+    const a={p1:[70,128],p2:[14,118],p3:[136,118],p4:[96,136],p5:[56,112]};const b={...a,p1:[75,98],p2:[12,10],p3:[138,10],p5:[60,22],p4:[90,110]};const c={...b,p4:[82,98]};const d={...c,p1:[96,48],p4:[62,86]};
+    frames=[fr(`Recupero: ${n('p1')} spinge, ali nei corridoi, ${n('p5')} corre al ferro`,'p1',a),
+      fr(`Angoli pieni, ${N('p5')} sul blocco, ${N('p4')} arriva da dietro`,'p1',b,{p1:'dribble',p2:'cut',p3:'cut',p5:'cut',p4:'cut'}),
+      fr(`${N('p4')} blocca in corsa per ${N('p1')}`,'p1',c,{p4:'screen'}),
+      fr(`${N('p1')} attacca prima che la difesa si sistemi; ${N('p4')} si apre per il tiro`,'p1',d,{p1:'dribble',p4:'cut'})]}
+  else if(kind==='rimessa'){title='Box da rimessa dal fondo';cat='Rimessa da fondo';
+    const a={p3:[104,-3],p4:[58,22],p5:[92,22],p1:[58,48],p2:[92,48]};const b={...a,p4:[60,38],p1:[16,12],p2:[75,88]};const c={...b,p5:[90,10]};
+    frames=[fr(`Box: ${n('p3')} rimette, ${n('p4')} e ${n('p5')} bassi, ${n('p1')} e ${n('p2')} alti`,'p3',a),
+      fr(`${N('p4')} blocca per ${N('p1')} che esce in angolo, ${N('p2')} sale come sicurezza`,'p3',b,{p4:'screen',p1:'cut',p2:'cut'}),
+      fr(`${N('p5')} gira dietro e taglia verso la palla`,'p3',c,{p5:'cut'}),
+      fr(`Prima lettura ${N('p5')} sotto canestro, seconda ${N('p1')} in angolo per il tiro`,'p1',c)]}
+  else {title='Attacco alla zona con il centro in lunetta';
+    const a={p1:[75,95],p2:[20,62],p3:[138,10],p4:[75,58],p5:[26,20]};const c={...a,p5:[52,14]};
+    frames=[fr(`${n('p4')} in lunetta al centro della zona, ${n('p5')} nell'angolo corto`,'p1',a),
+      fr(`Palla a ${N('p4')} in lunetta: la zona deve stringere`,'p4',a),
+      fr(`${N('p5')} taglia dietro la zona verso il ferro`,'p4',c,{p5:'cut'}),
+      fr(`Appoggio a ${N('p5')}; se il centro della zona scivola, tiro di ${N('p4')} o scarico a ${N('p2')}`,'p5',c)]}
+  const notes=[`Creato da Timeout per la partita contro ${nm}.`,why.length?'Perché: '+why.join('; ')+'.':'',tgt.length?tgt.join(' '):'',`Ruoli: ${OFF.map(k=>n(k)).join(', ')}.`].filter(Boolean).join('\n');
+  return {...blankPlay(),name:`${title} · vs ${nm}`.slice(0,120),cat,kind,notes:notes.slice(0,4000),frames,updated:Date.now()};
+}
 
 // ---------- piano partita ----------
 let planGame=null;
@@ -1095,6 +1250,7 @@ function vPlan(){
     <select data-mu="${esc(p.id)}" aria-label="Chi marca ${esc(p.name)}"><option value="">Chi lo marca…</option>${mine.map(q=>`<option value="${esc(q.id)}" ${m.by===q.id?'selected':''}>#${esc(q.num??'')} ${esc(short(q.id))}${availOf(q.id)==='fuori'?' (fuori)':''}</option>`).join('')}</select>
     <input data-mun="${esc(p.id)}" maxlength="70" value="${esc(m.note||'')}" placeholder="Es. forzarlo a sinistra" aria-label="Nota su ${esc(p.name)}"></div>`}).join('')}</div>
   <div class="panel" style="margin-top:14px"><h3>Consegne ai giocatori</h3>${mine.filter(q=>availOf(q.id)!=='fuori').map(q=>`<div class="cor"><b>#${esc(q.num??'')} ${esc(short(q.id))}</b><input data-cons="${esc(q.id)}" maxlength="140" value="${esc((d.cons||{})[q.id]||'')}" placeholder="Una consegna chiara per questa partita" aria-label="Consegna per ${esc(q.name)}"></div>`).join('')}</div>
+  ${recHTML(slug,use)}
   <div class="panel" style="margin-top:14px"><h3>Schemi</h3><p class="sub" style="margin:-4px 0 10px">I nostri da usare: tocca per sceglierli.</p><div class="chips" style="margin:0">${plays.map(([pid,p])=>`<button class="chip ${use.includes(pid)?'on':''}" data-plpick="${esc(pid)}">${esc(p.name)}</button>`).join('')||'<span class="sub">Nessuno schema salvato.</span>'}</div>
    ${theirs.length?`<p class="sub" style="margin:14px 0 8px">I loro, visti nei video:</p><div class="chips" style="margin:0">${theirs.map(([pid,p])=>`<button class="chip" data-openplay2="${esc(pid)}">${esc(p.name)}</button>`).join('')}</div>`:''}</div>
   <div class="panel" style="margin-top:14px"><h3>Note libere</h3><textarea class="pin" data-pnote="1" rows="4" maxlength="1200" placeholder="Rimesse, situazioni speciali, gestione dei falli…">${esc(d.note||'')}</textarea></div></section>`;
@@ -1113,6 +1269,8 @@ function planSummary(){
 function planClick(t){
   const s=t.closest('[data-sug]');if(s){const k=s.dataset.to,txt=planSugg(planOpp()).at(+s.dataset.sug);if(!txt)return true;const a=[...(planDoc()[k]||[])];const i=Array.from({length:PLAN_KEYS},(_,j)=>j).find(j=>!(a[j]||'').trim());if(i==null)return true;a[i]=txt[1].slice(0,140);planSet({[k]:a},0);render();return true}
   const pp=t.closest('[data-plpick]');if(pp){const id=pp.dataset.plpick,a=planDoc().plays||[];planSet({plays:a.includes(id)?a.filter(x=>x!==id):[...a,id]},0);render();return true}
+  const gk=t.closest('[data-genkind]');if(gk){const slug=planOpp(),pid=rid(),p=genPlay(gk.dataset.genkind,slug);PL[pid]=p;if(plDb)plDb.collection('plays').doc(pid).set(clone(p)).catch(()=>{});const a=planDoc().plays||[];planSet({plays:[...a,pid]},0);staffSec='schemi';openPlay(pid);return true}
+  const nk=t.closest('[data-newkind]');if(nk){const pid=rid(),p=blankPlay();p.kind=nk.dataset.newkind;p.name=KIND_LBL[p.kind]+' · '+city(planOpp());PL[pid]=p;if(plDb)plDb.collection('plays').doc(pid).set(clone(p)).catch(()=>{});staffSec='schemi';openPlay(pid);return true}
   const op=t.closest('[data-openplay2]');if(op){staffSec='schemi';openPlay(op.dataset.openplay2);return true}
   if(t.closest('#planShow')){const c=T.calendar.find(x=>x.date===planId()),slug=planOpp();openSheet(`<div class="jn" style="font-size:40px">T</div><div><h2>Piano partita: ${esc(city(slug))}</h2><p>${c?esc(fmtDL(c.date))+' · ore '+esc(c.time)+' · '+esc(c.venue||''):''}</p></div>`,planSummary(),()=>{const b=document.getElementById('printRep');if(b)b.onclick=()=>{try{window.print()}catch(e){}}});return true}
   return false}
@@ -1443,6 +1601,7 @@ function vEditor(){
   <div class="playbar"><button class="btn" id="playBtn">▶ Riproduci</button>${[[.5,'Lento'],[1,'Normale'],[2,'Veloce']].map(([v,l])=>`<button class="chip ${playSpeed===v?'on':''}" data-speed="${v}">${l}</button>`).join('')}<button class="chip ${playLoop?'on':''}" id="loopBtn">↻ Ripeti</button></div>${p.src&&SD.clips[p.src.clip]?`<p style="margin:8px 0 0"><button class="chip" id="pipBtn">Nascondi il video</button> <span class="sub">azione ripresa dal video "${esc(SD.clips[p.src.clip].title||'')}"</span></p>`:''}<p class="playcap" id="playCap" hidden></p></div>
   <div class="edside"><label class="fl">Nome<input id="pName" value="${esc(p.name)}" maxlength="80"></label>
   <label class="fl">Tipo<select id="pCat">${[...new Set([...CATS,p.cat])].map(c=>`<option ${c===p.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+  <label class="fl">Famiglia<select id="pKind"><option value="">Nessuna</option>${KINDS.map(([k,l])=>`<option value="${k}" ${p.kind===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
   <div class="fl"><span>${k?`Fase ${k}: strumento per i movimenti`:'Partenza: trascina i giocatori, tocca chi ha palla'}</span>${k?`<div class="chips" style="margin:6px 0 0">${TOOLS.map(([t,l])=>`<button class="chip ${tool===t?'on':''}" data-tool="${t}">${l}</button>`).join('')}</div><p class="note" style="margin-top:6px">${tool==='pass'?'Tocca il giocatore che riceve la palla.':'Trascina un giocatore nella posizione di arrivo.'} Tocca un giocatore senza trascinarlo per togliergli il movimento.</p>`:''}</div>
   <label class="fl">Cosa succede in questa fase<input id="fNote" value="${esc(f.note||'')}" maxlength="160" placeholder="Es. il 5 sale a bloccare sulla palla"></label>
   <label class="fl" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="pDef" ${p.def?'checked':''} style="min-height:0;width:22px;height:22px"> Mostra la difesa (X)</label>
@@ -1503,6 +1662,7 @@ function mountSchemi(){if(!edit&&staffSec==='video'){mountVideo();return}
   const p=edit.p;
   $('#pName').oninput=e=>{p.name=e.target.value.trim()||'Senza nome';scheduleSave()};
   $('#pCat').onchange=e=>{p.cat=e.target.value;scheduleSave()};
+  {const k=$('#pKind');if(k)k.onchange=e=>{p.kind=e.target.value;scheduleSave()}}
   $('#fNote').oninput=e=>{p.frames[editFrame].note=e.target.value;const s=document.querySelector(`.step[data-fr="${editFrame}"] span`);if(s)s.textContent=e.target.value;scheduleSave()};
   $('#pNotes').oninput=e=>{p.notes=e.target.value;scheduleSave()};
   $('#pVideo').oninput=e=>{p.video=e.target.value.trim().slice(0,500);scheduleSave()};
