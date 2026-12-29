@@ -1132,10 +1132,90 @@ function recHTML(slug,picked){
   const untagged=Object.values(PL).filter(p=>!p.kind&&p.cat!=='Esercizio'&&p.cat!=='Difesa'&&!p.opp).length;
   return `<div class="panel" style="margin-top:14px"><h3>Schemi consigliati contro ${esc(nm)}</h3><p class="sub" style="margin:-4px 0 10px">Le famiglie di gioco che sfruttano di più i punti deboli della loro difesa, e i vostri schemi di quel tipo.</p>
   ${R.fam.map((f,i)=>{const o=ours(f.k);return `<div class="rec"><div class="rech"><span class="mbn">${i+1}</span><b>${esc(KIND_LBL[f.k])}</b></div><ul class="mbw">${f.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
-   <div class="chips" style="margin:6px 0 0">${o.map(([pid,p])=>`<button class="chip ${picked.includes(pid)?'on':''}" data-plpick="${esc(pid)}">${esc(p.name)}</button>`).join('')}<button class="chip" data-newkind="${f.k}">+ Nuovo schema di questo tipo</button></div></div>`}).join('')}
+   <div class="chips" style="margin:6px 0 0">${o.map(([pid,p])=>`<button class="chip ${picked.includes(pid)?'on':''}" data-plpick="${esc(pid)}">${esc(p.name)}</button>`).join('')}<button class="chip on" data-genkind="${f.k}">Crea lo schema per questa partita</button></div></div>`}).join('')}
   ${R.targets.length?`<div class="rec"><div class="rech"><b>Chi attaccare</b></div><ul class="mbw">${R.targets.map(t=>`<li>${t}</li>`).join('')}</ul></div>`:''}
   ${untagged?`<p class="note">${untagged} ${untagged===1?'schema non ha':'schemi non hanno'} ancora una famiglia di gioco: impostala nella lavagna (campo “Famiglia”) perché compaia qui.</p>`:''}
   <p class="note">Consigli calcolati dalle statistiche di stagione della loro difesa rispetto alla Serie A2. La Lega non pubblica i tipi di gioco, quindi sono indicazioni da confrontare con il video e con quello che vede lo staff.</p></div>`;
+}
+
+// ---------- schemi creati dal sistema contro l'avversario ----------
+// Ogni famiglia ha un gioco base (posizioni e movimenti per fasi); il sistema sceglie chi fa cosa tra i giocatori disponibili
+// e scrive le letture pensando ai punti deboli dell'avversaria.
+function castRoles(){
+  const av=roster().filter(p=>availOf(p.id)!=='fuori'&&p.mpg>0).sort((a,b)=>b.min-a.min);
+  const g=p=>roleGrp(p.role),t3=p=>p.fg3a>=15?(p.fg3m/p.fg3a)*Math.min(1,v36(p,p.fg3a)/5):0;
+  const pick=(pool,f,used)=>pool.filter(p=>!used.has(p.id)).sort((a,b)=>f(b)-f(a))[0];
+  const used=new Set(),R={};
+  R.p1=pick(av.filter(p=>/Play/.test(p.role||'')),p=>p.min*(1+(p.astPct||0)),used)||pick(av.filter(p=>g(p)==='G'),p=>p.min*(1+(p.astPct||0)),used);if(R.p1)used.add(R.p1.id);
+  R.p5=pick(av.filter(p=>g(p)==='B'),p=>p.min*(1+(p.orebPct||0)*3),used);if(R.p5)used.add(R.p5.id);
+  R.p2=pick(av.filter(p=>g(p)!=='B'),t3,used);if(R.p2)used.add(R.p2.id);
+  R.p3=pick(av.filter(p=>g(p)!=='B'),p=>t3(p)+p.min/2000,used);if(R.p3)used.add(R.p3.id);
+  R.p4=pick(av.filter(p=>g(p)==='B'||g(p)==='W'),p=>p.min/1000+t3(p),used);if(R.p4)used.add(R.p4.id);
+  for(const k of OFF)if(!R[k]){R[k]=pick(av,p=>p.min,used);if(R[k])used.add(R[k].id)}
+  return R;
+}
+const nmR=(R,k)=>R[k]?`${k.slice(1)} (${short(R[k].id)})`:k.slice(1);
+const fr=(note,ball,pos,mv={})=>({note,ball,pos:Object.fromEntries(Object.entries(pos).map(([k,v])=>[k,v.slice()])),mv});
+function genPlay(kind,slug){
+  const R=castRoles(),n=k=>nmR(R,k),N=k=>R[k]?short(R[k].id):k.slice(1),R0=recommendPlays(slug),nm=city(slug);
+  const why=(R0.fam.find(f=>f.k===kind)||{why:[]}).why;const tgt=R0.targets.map(t=>t.replace(/<[^>]+>/g,''));
+  let frames=[],cat='Attacco a metà campo',title='';
+  const P0={p1:[75,95],p2:[18,62],p3:[132,62],p4:[12,10],p5:[95,58]};
+  if(kind==='pnr'){title='Pick and roll centrale, 4 fuori';
+    const a={p1:[75,95],p2:[18,62],p3:[138,10],p4:[12,10],p5:[95,58]};
+    const b={...a,p5:[84,87]};const c={...b,p1:[98,50],p5:[78,24],p2:[28,84]};
+    frames=[fr(`Spaziature: ${n('p1')} con palla in punta, ${n('p5')} al gomito, tiratori ${n('p2')}, ${n('p3')} e ${n('p4')} larghi`,'p1',a),
+      fr(`${N('p5')} sale a bloccare sulla palla`,'p1',b,{p5:'screen'}),
+      fr(`${N('p1')} usa il blocco e attacca il centro, ${N('p5')} rolla verso il ferro, ${N('p2')} si alza per lo scarico`,'p1',c,{p1:'dribble',p5:'cut',p2:'cut'}),
+      fr(`Prima lettura: ${N('p5')} in rollata. Se l'angolo aiuta, scarico a ${N('p3')}`,'p5',c)]}
+  else if(kind==='post'){title='Ingresso in post basso';
+    const a={p1:[75,95],p2:[18,62],p3:[138,10],p4:[95,58],p5:[52,24]};const b={...a,p5:[48,21]};const c={...b,p1:[122,72],p4:[92,36]};const d={...c,p5:[60,22]};
+    frames=[fr(`${n('p5')} si posiziona sul blocco sinistro, ${n('p4')} al gomito opposto`,'p1',a),
+      fr(`Palla in ala a ${N('p2')}, ${N('p5')} sigilla il difensore`,'p2',b,{p5:'cut'}),
+      fr(`Entrata in post a ${N('p5')}; ${N('p1')} si sposta sul lato debole, ${N('p4')} scende sotto per il rimbalzo`,'p5',c,{p1:'cut',p4:'cut'}),
+      fr(`${N('p5')} gira verso il centro per il tiro; se arriva il raddoppio, scarico a ${N('p2')} o ${N('p1')}`,'p5',d,{p5:'dribble'})]}
+  else if(kind==='iso'){title='Penetra e scarica, 4 fuori 1 dentro';
+    const a={p1:[75,95],p2:[18,62],p3:[132,62],p4:[12,10],p5:[118,22]};const b={...a,p1:[58,32],p2:[26,84]};
+    frames=[fr(`Spazio per ${n('p1')}: tutti larghi, ${n('p5')} nell'angolo corto opposto`,'p1',a),
+      fr(`${N('p1')} attacca il ferro sul lato sinistro, ${N('p2')} si alza per liberare la linea`,'p1',b,{p1:'dribble',p2:'cut'}),
+      fr(`Se l'angolo aiuta, scarico a ${N('p4')}; se aiuta il lungo, appoggio a ${N('p5')}`,'p4',b)]}
+  else if(kind==='blocchi'){title='Uscita dai blocchi per il tiratore';
+    const a={p1:[75,95],p2:[75,12],p3:[132,62],p4:[56,22],p5:[94,22]};const b={...a,p4:[58,26],p5:[98,28],p2:[124,58],p3:[138,10]};
+    frames=[fr(`${n('p2')} sotto canestro, ${n('p4')} e ${n('p5')} sui blocchi`,'p1',a),
+      fr(`${N('p2')} sceglie il lato: esce sul blocco di ${N('p5')}, ${N('p3')} scivola in angolo`,'p1',b,{p2:'cut',p5:'screen',p3:'cut'}),
+      fr(`Palla a ${N('p2')} per il tiro piedi per terra; se negato, pick and roll con ${N('p5')}`,'p2',b)]}
+  else if(kind==='tagli'){title='Backdoor dal gomito';
+    const a={p1:[75,95],p2:[22,70],p3:[138,10],p4:[55,58],p5:[95,58]};const c={...a,p2:[66,16]};
+    frames=[fr(`${n('p4')} e ${n('p5')} ai gomiti, ${n('p2')} in ala`,'p1',a),
+      fr(`Palla al gomito a ${N('p4')}: il difensore di ${N('p2')} anticipa`,'p4',a),
+      fr(`${N('p2')} taglia dietro verso il ferro`,'p4',c,{p2:'cut'}),
+      fr(`Passaggio battuto a ${N('p2')} per l'appoggio`,'p2',c)]}
+  else if(kind==='tre'){title='Ribaltamento e tiro dall\'angolo';
+    const a={...P0};const b={...a};const c={...b,p3:[128,26],p1:[108,92],p5:[80,30]};
+    frames=[fr(`Quattro fuori: ${n('p2')} e ${n('p3')} in ala, ${n('p4')} in angolo, ${n('p5')} al gomito`,'p1',a),
+      fr(`Ribaltamento veloce a ${N('p3')}`,'p3',b),
+      fr(`${N('p3')} attacca la linea di fondo, ${N('p5')} taglia verso il ferro, ${N('p1')} si riposiziona`,'p3',c,{p3:'dribble',p5:'cut',p1:'cut'}),
+      fr(`Scarico sul lato debole: tiro da 3 di ${N('p4')} dall'angolo`,'p4',c)]}
+  else if(kind==='trans'){title='Transizione con rimorchio';cat='Transizione';
+    const a={p1:[70,128],p2:[14,118],p3:[136,118],p4:[96,136],p5:[56,112]};const b={...a,p1:[75,98],p2:[12,10],p3:[138,10],p5:[60,22],p4:[90,110]};const c={...b,p4:[82,98]};const d={...c,p1:[96,48],p4:[62,86]};
+    frames=[fr(`Recupero: ${n('p1')} spinge, ali nei corridoi, ${n('p5')} corre al ferro`,'p1',a),
+      fr(`Angoli pieni, ${N('p5')} sul blocco, ${N('p4')} arriva da dietro`,'p1',b,{p1:'dribble',p2:'cut',p3:'cut',p5:'cut',p4:'cut'}),
+      fr(`${N('p4')} blocca in corsa per ${N('p1')}`,'p1',c,{p4:'screen'}),
+      fr(`${N('p1')} attacca prima che la difesa si sistemi; ${N('p4')} si apre per il tiro`,'p1',d,{p1:'dribble',p4:'cut'})]}
+  else if(kind==='rimessa'){title='Box da rimessa dal fondo';cat='Rimessa da fondo';
+    const a={p3:[104,-3],p4:[58,22],p5:[92,22],p1:[58,48],p2:[92,48]};const b={...a,p4:[60,38],p1:[16,12],p2:[75,88]};const c={...b,p5:[90,10]};
+    frames=[fr(`Box: ${n('p3')} rimette, ${n('p4')} e ${n('p5')} bassi, ${n('p1')} e ${n('p2')} alti`,'p3',a),
+      fr(`${N('p4')} blocca per ${N('p1')} che esce in angolo, ${N('p2')} sale come sicurezza`,'p3',b,{p4:'screen',p1:'cut',p2:'cut'}),
+      fr(`${N('p5')} gira dietro e taglia verso la palla`,'p3',c,{p5:'cut'}),
+      fr(`Prima lettura ${N('p5')} sotto canestro, seconda ${N('p1')} in angolo per il tiro`,'p1',c)]}
+  else {title='Attacco alla zona con il centro in lunetta';
+    const a={p1:[75,95],p2:[20,62],p3:[138,10],p4:[75,58],p5:[26,20]};const c={...a,p5:[52,14]};
+    frames=[fr(`${n('p4')} in lunetta al centro della zona, ${n('p5')} nell'angolo corto`,'p1',a),
+      fr(`Palla a ${N('p4')} in lunetta: la zona deve stringere`,'p4',a),
+      fr(`${N('p5')} taglia dietro la zona verso il ferro`,'p4',c,{p5:'cut'}),
+      fr(`Appoggio a ${N('p5')}; se il centro della zona scivola, tiro di ${N('p4')} o scarico a ${N('p2')}`,'p5',c)]}
+  const notes=[`Creato da Timeout per la partita contro ${nm}.`,why.length?'Perché: '+why.join('; ')+'.':'',tgt.length?tgt.join(' '):'',`Ruoli: ${OFF.map(k=>n(k)).join(', ')}.`].filter(Boolean).join('\n');
+  return {...blankPlay(),name:`${title} · vs ${nm}`.slice(0,120),cat,kind,notes:notes.slice(0,4000),frames,updated:Date.now()};
 }
 
 // ---------- piano partita ----------
@@ -1189,6 +1269,7 @@ function planSummary(){
 function planClick(t){
   const s=t.closest('[data-sug]');if(s){const k=s.dataset.to,txt=planSugg(planOpp()).at(+s.dataset.sug);if(!txt)return true;const a=[...(planDoc()[k]||[])];const i=Array.from({length:PLAN_KEYS},(_,j)=>j).find(j=>!(a[j]||'').trim());if(i==null)return true;a[i]=txt[1].slice(0,140);planSet({[k]:a},0);render();return true}
   const pp=t.closest('[data-plpick]');if(pp){const id=pp.dataset.plpick,a=planDoc().plays||[];planSet({plays:a.includes(id)?a.filter(x=>x!==id):[...a,id]},0);render();return true}
+  const gk=t.closest('[data-genkind]');if(gk){const slug=planOpp(),pid=rid(),p=genPlay(gk.dataset.genkind,slug);PL[pid]=p;if(plDb)plDb.collection('plays').doc(pid).set(clone(p)).catch(()=>{});const a=planDoc().plays||[];planSet({plays:[...a,pid]},0);staffSec='schemi';openPlay(pid);return true}
   const nk=t.closest('[data-newkind]');if(nk){const pid=rid(),p=blankPlay();p.kind=nk.dataset.newkind;p.name=KIND_LBL[p.kind]+' · '+city(planOpp());PL[pid]=p;if(plDb)plDb.collection('plays').doc(pid).set(clone(p)).catch(()=>{});staffSec='schemi';openPlay(pid);return true}
   const op=t.closest('[data-openplay2]');if(op){staffSec='schemi';openPlay(op.dataset.openplay2);return true}
   if(t.closest('#planShow')){const c=T.calendar.find(x=>x.date===planId()),slug=planOpp();openSheet(`<div class="jn" style="font-size:40px">T</div><div><h2>Piano partita: ${esc(city(slug))}</h2><p>${c?esc(fmtDL(c.date))+' · ore '+esc(c.time)+' · '+esc(c.venue||''):''}</p></div>`,planSummary(),()=>{const b=document.getElementById('printRep');if(b)b.onclick=()=>{try{window.print()}catch(e){}}});return true}
